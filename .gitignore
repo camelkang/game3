@@ -1,0 +1,7 @@
+# Godot 캐시와 빌드 결과물
+.godot/
+/android/
+/build/
+*.apk
+*.aab
+export_presets.cfg
