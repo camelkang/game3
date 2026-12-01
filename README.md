@@ -41,3 +41,7 @@
 - 한글 도트 폰트 넣기 (예: 갈무리 폰트, OFL 라이선스). 지금은 기기의 기본 폰트를 씁니다.
 - Aseprite 연동: [Aseprite Wizard](https://github.com/viniciusgerevini/godot-aseprite-wizard) 플러그인으로 `.aseprite` 파일을 바로 가져오기. 태그 이름은 `idle`, `walk`, `work`, `attack`, `hit`, `die`.
 - 밸런스 조정 후 3단계(아트, 광고, 저장 보강)로 넘어가기
+
+## 웹 미리보기
+
+`web-preview/index.html`은 같은 규칙과 수치를 자바스크립트로 옮긴 브라우저용 미리보기입니다. Godot 없이 휴대폰에서 바로 루프를 확인하는 용도이고, 실제 출시는 Godot 프로젝트로 합니다. 밸런스를 바꾸면 두 곳을 같이 고쳐야 합니다.
