@@ -20,6 +20,8 @@ var _toast: Label
 var _toast_left: float = 0.0
 var _tab: String = "shops"
 var _updaters: Array[Callable] = []
+var _fire_btn: Button
+var _shutter_btn: Button
 
 
 func _ready() -> void:
@@ -46,6 +48,11 @@ func _ready() -> void:
 	var mall := MallView.new()
 	mall.custom_minimum_size = Vector2(540, 480)
 	root.add_child(mall)
+
+	var skills := HBoxContainer.new()
+	root.add_child(skills)
+	_fire_btn = _skill_button(skills, _on_fire)
+	_shutter_btn = _skill_button(skills, _on_shutter)
 
 	var tabs := HBoxContainer.new()
 	root.add_child(tabs)
@@ -82,6 +89,8 @@ func _ready() -> void:
 	GameState.floor_reached.connect(_on_floor_reached)
 	GameState.roof_reached.connect(_on_roof_reached)
 	GameState.toast.connect(_show_toast)
+	GameState.expedition_returned.connect(_on_expedition_returned)
+	GameState.event_triggered.connect(_on_event)
 	_rebuild()
 
 	if not GameState.pending_offline.is_empty():
@@ -101,7 +110,10 @@ func _process(delta: float) -> void:
 		_wave_label.text = "옥상 도달 · 층 탭에서 탈출할 수 있어요"
 	else:
 		var state := "좀비 %d" % gs.zombies.size() if gs.wave_active else "%d초 후" % ceili(gs.wave_timer)
-		_wave_label.text = "%d층 · 웨이브 %d/%d · %s%s" % [gs.floor_no, gs.wave, int(gs.c("waves_per_floor")), state, " · 2배속" if gs.fast() else ""]
+		_wave_label.text = "%d층 · 웨이브 %d/%d · %s%s%s" % [gs.floor_no, gs.wave, int(gs.c("waves_per_floor")), state,
+			" · 2배속" if gs.fast() else "", " · 정전" if gs.blackout_left > 0.0 else ""]
+	_update_skill(_fire_btn, "화염병", gs.can_fire(), gs.fire_cd)
+	_update_skill(_shutter_btn, "셔터", gs.can_shutter(), gs.shutter_cd)
 
 	for u in _updaters:
 		u.call()
@@ -164,7 +176,7 @@ func _shop_row(s: Dictionary) -> void:
 		_row(
 			func() -> String: return "%s Lv.%d\n%s %s/초 · 일꾼 %d명" % [
 				shop_name, GameState.shop_levels[id], res_name,
-				GameState.fmt_rate(GameState.shop_rate(id)), GameState.shop_workers[id]],
+				GameState.fmt_rate(GameState.shop_rate(id)), GameState.workers_at(id)],
 			func() -> String: return "강화\n고철 %s" % GameState.fmt(GameState.upgrade_cost(id)),
 			func() -> bool: return GameState.res["scrap"] >= GameState.upgrade_cost(id),
 			func() -> void: GameState.upgrade_shop(id)
@@ -172,20 +184,28 @@ func _shop_row(s: Dictionary) -> void:
 
 
 func _build_survivors() -> void:
-	_info(func() -> String: return "생존자 %d명 · 대기 %d명\n일꾼 1명당 그 매장 생산 +%d%%" % [
-		GameState.survivors, GameState.idle_survivors(), int(round(GameState.worker_bonus() * 100))])
+	_info(func() -> String: return "생존자 %d명 · 대기 %d명 · 사수 %d명\n직업이 맞는 매장에 두면 보너스 2배, 사수 직업은 옥상에서 화력 2배" % [
+		GameState.people.size(), GameState.idle_count(), GameState.shooters().size()])
 	_row(
-		func() -> String: return "생존자 모집",
+		func() -> String: return "생존자 모집\n직업과 특성은 무작위",
 		func() -> String: return "모집\n식량 %s" % GameState.fmt(GameState.recruit_cost()),
 		func() -> bool: return GameState.res["food"] >= GameState.recruit_cost(),
-		func() -> void: GameState.recruit()
+		_on_recruit
 	)
-	_assign_row("roof", func() -> String: return "사수 %d명" % GameState.shooters)
-	for s in GameState.shops():
-		var id: String = s["id"]
-		var shop_name: String = s["name"]
-		if GameState.shop_levels[id] > 0:
-			_assign_row(id, func() -> String: return "%s 일꾼 %d명" % [shop_name, GameState.shop_workers[id]])
+	var list: Array = GameState.people.duplicate()
+	list.sort_custom(_idle_first)
+	for p in list:
+		_person_row(p)
+
+
+func _idle_first(a: Dictionary, b: Dictionary) -> bool:
+	return a["at"] == "idle" and b["at"] != "idle"
+
+
+func _on_recruit() -> void:
+	var p := GameState.recruit()
+	if not p.is_empty():
+		_show_toast(GameState.person_label(p) + " 합류")
 
 
 func _build_defense() -> void:
@@ -206,22 +226,36 @@ func _build_defense() -> void:
 	_info(func() -> String: return "총 화력 초당 %s · 탭 한 번에 %s\n10웨이브마다 중간 보스, 100번째 웨이브는 층 보스\n뚫리면 자원 %d%%를 잃고 한 웨이브 후퇴" % [
 		GameState.fmt_rate(GameState.shooter_dps()), GameState.fmt_rate(GameState.tap_damage()),
 		int(GameState.c("wave_loss_ratio") * 100)])
+	_info(func() -> String: return "다음 웨이브: " + GameState.wave_summary())
+	_info(func() -> String: return "러너: 빠르지만 약함 · 덩치: 느리고 단단함, 바리케이드 피해 2배\n비명꾼: 살아 있는 동안 모든 좀비 속도 +50%\n화염병(3층부터): 모든 좀비에게 큰 피해 · 셔터(5층부터): 10초 무적")
 
 
 func _build_expedition() -> void:
-	_row(
-		_expedition_title,
-		func() -> String: return "보내기\n약품 %s" % GameState.fmt(GameState.expedition_cost()),
-		func() -> bool: return GameState.expedition_left <= 0.0 and GameState.res["meds"] >= GameState.expedition_cost(),
-		func() -> void: GameState.start_expedition()
-	)
+	_info(_expedition_info)
+	for pl in GameState.places():
+		var place: Dictionary = pl
+		var id: String = place["id"]
+		_row(
+			func() -> String: return "%s · 부상 위험 %d%%\n얻는 것: %s" % [place["name"], int(round(float(place["risk"]) * 100)), place["desc"]],
+			func() -> String: return "보내기\n약품 %s" % GameState.fmt(GameState.expedition_cost(place)),
+			func() -> bool: return GameState.expedition_idle_ok(place),
+			_send_expedition.bind(id)
+		)
 
 
-func _expedition_title() -> String:
-	if GameState.expedition_left > 0.0:
-		return "원정 중 · %d초 남음" % ceili(GameState.expedition_left)
-	return "원정 (%d초)\n돌아오면 생존자 1명, 고철 %s" % [
-		int(GameState.c("expedition_sec")), GameState.fmt(GameState.expedition_scrap())]
+func _send_expedition(id: String) -> void:
+	var p := GameState.start_expedition(id)
+	if not p.is_empty():
+		_show_toast(str(p["name"]) + " 출발")
+
+
+func _expedition_info() -> String:
+	var e := GameState.expedition
+	if not e.is_empty():
+		var p := GameState.person(int(e["pid"]))
+		var who: String = p["name"] if not p.is_empty() else ""
+		return "원정 중: %s · %d초 남음 (%s)" % [GameState.place_cfg(e["place"])["name"], ceili(float(e["left"])), who]
+	return "대기 중인 생존자 1명을 보냅니다. 행운아, 의무병이 먼저 갑니다.\n위험할수록 보상이 크고, 다치면 2분 동안 일하지 못해요."
 
 
 func _build_floors() -> void:
@@ -296,27 +330,65 @@ func _row(title_fn: Callable, button_fn: Callable, enabled_fn: Callable, on_pres
 	_updaters.append(update)
 
 
-func _assign_row(id: String, title_fn: Callable) -> void:
+func _person_row(p: Dictionary) -> void:
 	var h := HBoxContainer.new()
 	var lbl := Label.new()
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var minus := Button.new()
-	minus.text = "−"
-	minus.custom_minimum_size = Vector2(60, 52)
-	minus.pressed.connect(func() -> void: GameState.assign(id, -1))
-	var plus := Button.new()
-	plus.text = "+"
-	plus.custom_minimum_size = Vector2(60, 52)
-	plus.pressed.connect(func() -> void: GameState.assign(id, 1))
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var pick := OptionButton.new()
+	pick.custom_minimum_size = Vector2(150, 56)
+	var spots: Array = [["idle", "대기"], ["roof", "사수"]]
+	for s in GameState.shops():
+		if GameState.shop_levels[s["id"]] > 0:
+			spots.append([s["id"], s["name"]])
+	for i in spots.size():
+		pick.add_item(spots[i][1], i)
+		pick.set_item_metadata(i, spots[i][0])
+		if spots[i][0] == "roof" and p["trait"] == "coward":
+			pick.set_item_disabled(i, true)
+	pick.item_selected.connect(_on_pick.bind(pick, int(p["id"])))
 	h.add_child(lbl)
-	h.add_child(minus)
-	h.add_child(plus)
+	h.add_child(pick)
 	_panel.add_child(h)
 	var update := func() -> void:
-		lbl.text = title_fn.call()
-		plus.disabled = GameState.idle_survivors() <= 0
+		lbl.text = GameState.person_label(p) + "\n" + GameState.person_detail(p)
+		pick.disabled = p["at"] == "exp"
+		if p["at"] != "exp" and not pick.get_popup().visible:
+			for i in pick.item_count:
+				if pick.get_item_metadata(i) == p["at"]:
+					pick.select(i)
 	update.call()
 	_updaters.append(update)
+
+
+func _on_pick(index: int, pick: OptionButton, pid: int) -> void:
+	GameState.assign(pid, pick.get_item_metadata(index))
+
+
+func _skill_button(parent: Control, on_press: Callable) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(0, 48)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(on_press)
+	b.visible = false
+	parent.add_child(b)
+	return b
+
+
+func _update_skill(b: Button, label: String, unlocked: bool, cooldown: float) -> void:
+	b.visible = unlocked
+	b.text = "%s %d" % [label, ceili(cooldown)] if cooldown > 0.0 else label
+	b.disabled = cooldown > 0.0 or not GameState.wave_active
+
+
+func _on_fire() -> void:
+	if GameState.use_fire():
+		_show_toast("화염병 투척!")
+
+
+func _on_shutter() -> void:
+	if GameState.use_shutter():
+		_show_toast("셔터를 내렸다! 10초 무적")
 
 
 func _heading(text: String) -> void:
@@ -352,6 +424,32 @@ func _on_wave_won(reward: float, boss: bool) -> void:
 
 func _on_wave_lost() -> void:
 	_show_toast("바리케이드가 뚫렸다! 한 웨이브 후퇴")
+
+
+func _on_expedition_returned(place_name: String, results: Array) -> void:
+	_show_toast("%s 원정대 귀환: %s" % [place_name, ", ".join(results)])
+
+
+## 랜덤 이벤트 창. 확인은 선택지 a, 취소나 닫기는 선택지 b. 창이 떠 있는 동안 게임은 멈춘다.
+func _on_event(id: String) -> void:
+	var e := GameState.event_cfg(id)
+	var dlg := ConfirmationDialog.new()
+	dlg.title = e["title"]
+	dlg.dialog_text = GameState.event_text(id)
+	dlg.ok_button_text = e["a"]
+	dlg.cancel_button_text = e["b"]
+	dlg.confirmed.connect(_answer_event.bind(dlg, id, "a"))
+	dlg.canceled.connect(_answer_event.bind(dlg, id, "b"))
+	add_child(dlg)
+	dlg.popup_centered()
+
+
+func _answer_event(dlg: ConfirmationDialog, id: String, choice: String) -> void:
+	if dlg.has_meta("answered"):
+		return
+	dlg.set_meta("answered", true)
+	_show_toast(GameState.answer_event(id, choice))
+	dlg.queue_free()
 
 
 func _on_floor_reached(n: int) -> void:

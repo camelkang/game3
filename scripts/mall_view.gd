@@ -21,8 +21,14 @@ const COLOR_DIM := Color(0.54, 0.51, 0.59)
 const COLOR_LAMP := Color(0.95, 0.72, 0.29)
 const COLOR_BLOOD := Color(0.82, 0.25, 0.18)
 const COLOR_SHOOTER := Color(0.85, 0.54, 0.23)
-const COLOR_ZOMBIE := Color(0.53, 0.64, 0.34)
-const COLOR_BOSS := Color(0.42, 0.23, 0.23)
+## 좀비 종류별 [머리, 몸] 색. 일반, 러너, 덩치, 비명꾼, 보스
+const ZOMBIE_COLORS := {
+	"n": [Color("#a7bf72"), Color("#4f5a3a")],
+	"r": [Color("#c7d27a"), Color("#6d7a3a")],
+	"b": [Color("#93a866"), Color("#3e4a2c")],
+	"s": [Color("#d8c0d8"), Color("#5a3a5a")],
+	"boss": [Color("#c9d48a"), Color("#6b3a3a")],
+}
 const RESOURCE_COLORS := {
 	"food": Color(0.72, 0.45, 0.24),
 	"scrap": Color(0.49, 0.54, 0.59),
@@ -65,14 +71,17 @@ func _person(x: float, y: float, col: Color) -> void:
 	_r(x + 3, y + 10, 2, 4, Color(0.16, 0.14, 0.2))
 
 
-func _zombie(x: float, y: float, boss: bool) -> void:
-	var s := 2.0 if boss else 1.0
+func _zombie(x: float, y: float, kind: String) -> void:
+	var s := 2.0 if kind == "boss" else (1.4 if kind == "b" else 1.0)
 	var bob := 1.0 if sin(_t * 8.0 + x) > 0.0 else 0.0
 	var top := y + bob - (s - 1.0) * 8.0
-	_r(x + s, top, 4 * s, 4 * s, Color(0.65, 0.75, 0.45))
-	_r(x, top + 4 * s, 6 * s, 6 * s, COLOR_BOSS if boss else Color(0.31, 0.35, 0.23))
+	var cols: Array = ZOMBIE_COLORS[kind]
+	_r(x + s, top, 4 * s, 4 * s, cols[0])
+	_r(x, top + 4 * s, 6 * s, 6 * s, cols[1])
 	_r(x + 1, y + 10, 2, 4, Color(0.23, 0.2, 0.16))
 	_r(x + 3, y + 10, 2, 4, Color(0.23, 0.2, 0.16))
+	if kind == "s" and sin(_t * 16.0) > 0.0:
+		_r(x + 6, y - 2, 3, 1, Color("#f0e0f0"))
 
 
 func _draw() -> void:
@@ -114,9 +123,10 @@ func _draw() -> void:
 				for i in 3:
 					_r(rect.position.x + 10 + i * 20, rect.end.y - 14, 6, 12, Color(0.24, 0.29, 0.19))
 			elif lvl > 0:
-				var workers: int = gs.shop_workers[id]
-				for i in min(workers, 8):
-					_person(rect.position.x + 4 + i * 8, rect.end.y - 15, COLOR_LAMP)
+				var workers: Array = gs.at(id)
+				for i in min(workers.size(), 8):
+					var job_match: bool = gs.job_cfg(workers[i]["job"])["resource"] == s["resource"]
+					_person(rect.position.x + 4 + i * 8, rect.end.y - 15, COLOR_LAMP if job_match else Color("#c9a35a"))
 			var label: String = s["name"]
 			if lvl > 0 and not occupied:
 				label += " %d" % lvl
@@ -133,7 +143,10 @@ func _draw() -> void:
 		var ratio: float = clamp(gs.barricade_hp / gs.barricade_max_hp(), 0.0, 1.0)
 		_r(STAIR_X + 2, by, 24, 3, Color(0.6, 0.48, 0.29))
 		_r(STAIR_X + 2, by + 4, 24 * ratio, 2, COLOR_LAMP if ratio > 0.35 else COLOR_BLOOD)
-		for i in min(gs.shooters, 10):
+		if gs.shutter_left > 0.0:
+			for i in 5:
+				_r(STAIR_X + 1, by - 12 + i * 3, 26, 2, Color("#9aa0a8"))
+		for i in min(gs.shooters().size(), 10):
 			_person(STAIR_X + 4 + (i % 5) * 5, by + 6 + int(i / 5.0) * 2, COLOR_SHOOTER)
 		var door := gs.c("door_distance")
 		for z in gs.zombies:
@@ -144,10 +157,12 @@ func _draw() -> void:
 			var xx := STAIR_X + 6 + (int(zx / 20.0) % 2) * 10
 			if zy < top5 - 20:
 				continue
-			var boss: bool = z["boss"]
-			_zombie(xx, zy, boss)
-			_r(xx, zy - 3 - (8 if boss else 0), 6 * max(0.0, float(z["hp"]) / float(z["max_hp"])), 1, COLOR_BLOOD)
+			var kind: String = z["type"]
+			_zombie(xx, zy, kind)
+			_r(xx, zy - 3 - (8 if kind == "boss" else 0), 6 * max(0.0, float(z["hp"]) / float(z["max_hp"])), 1, COLOR_BLOOD)
 
+	if gs.blackout_left > 0.0:
+		draw_rect(Rect2(0, 0, 270, 240), Color(0, 0, 0, 0.45))
 	if _flash > 0.0:
 		draw_rect(Rect2(0, 0, 270, 240), Color(1, 0.91, 0.63, _flash))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

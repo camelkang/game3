@@ -9,21 +9,31 @@ signal wave_lost
 signal floor_reached(floor_no: int)
 signal roof_reached
 signal toast(text: String)
+signal expedition_returned(place_name: String, results: Array)
+signal event_triggered(event_id: String)
 
-const SAVE_PATH := "user://save_v2.json"
+const SAVE_PATH := "user://save_v3.json"
 const CONFIG_PATH := "res://data/balance.json"
 const RESOURCES := ["food", "scrap", "meds"]
 const RESOURCE_NAMES := {"food": "식량", "scrap": "고철", "meds": "약품"}
 const ZOMBIE_SPACING := 26.0
+
+## 랜덤 이벤트. 선택지 a, b 의 결과는 answer_event() 에서 처리한다.
+const EVENTS := [
+	{"id": "radio", "title": "무전: 구조 요청", "a": "받아들인다", "b": "거절한다"},
+	{"id": "blackout", "title": "정전", "a": "발전기 수리", "b": "그냥 버틴다"},
+	{"id": "supply", "title": "보급품 낙하", "a": "받으러 간다", "b": "무시한다"},
+]
 
 var cfg: Dictionary = {}
 
 # ---- 회차 상태 (탈출하면 초기화)
 var res: Dictionary = {}
 var shop_levels: Dictionary = {}   # id -> 레벨, 0이면 닫힘
-var shop_workers: Dictionary = {}  # id -> 배치된 생존자 수
-var survivors: int = 0             # 전체 생존자 수 (사수와 일꾼 포함)
-var shooters: int = 0
+## 생존자 목록. {"id", "name", "job", "trait", "at", "hurt"}
+## at: "idle"(대기), "roof"(사수), 매장 id, "exp"(원정 중)
+var people: Array = []
+var next_person_id: int = 1
 var recruits: int = 0
 var barricade_level: int = 1
 var barricade_hp: float = 0.0
@@ -33,9 +43,16 @@ var wave: int = 1                  # 그 층에서의 웨이브 번호 (1~100)
 var roof: bool = false             # 옥상 도달 여부
 var wave_timer: float = 0.0
 var wave_active: bool = false
-var zombies: Array = []            # {"x": 계단 입구까지 거리, "hp", "max_hp", "boss": bool}
-var expedition_left: float = 0.0
+var zombies: Array = []            # {"x": 계단 입구까지 거리, "hp", "max_hp", "type"}
+var expedition: Dictionary = {}    # 비어 있으면 원정 없음. {"left", "place", "pid"}
 var expeditions_done: int = 0
+var extra_zombies: int = 0         # 무전 이벤트로 다음 웨이브에 추가되는 좀비
+var fire_cd: float = 0.0
+var shutter_cd: float = 0.0
+var shutter_left: float = 0.0
+var blackout_left: float = 0.0
+var dps_malus_left: float = 0.0
+var event_timer: float = 0.0
 
 # ---- 영구 상태 (탈출해도 유지)
 var hope_points: int = 0
@@ -44,10 +61,13 @@ var best_floor: int = 1
 var runs: int = 0
 
 var pending_offline: Dictionary = {}
+var paused: bool = false           # 이벤트 창이 떠 있는 동안 멈춤
 var _save_timer: float = 0.0
+var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	_rng.randomize()
 	_load_config()
 	_new_run()
 	load_game()
@@ -81,6 +101,22 @@ func hope_shop() -> Array:
 	return cfg["hope_shop"]
 
 
+func places() -> Array:
+	return cfg["places"]
+
+
+func job_cfg(job: String) -> Dictionary:
+	return cfg["jobs"][job]
+
+
+func trait_cfg(t: String) -> Dictionary:
+	return cfg["traits"][t]
+
+
+func zombie_cfg(t: String) -> Dictionary:
+	return cfg["zombies"][t]
+
+
 func shop_cfg(id: String) -> Dictionary:
 	for s in shops():
 		if s["id"] == id:
@@ -88,15 +124,31 @@ func shop_cfg(id: String) -> Dictionary:
 	return {}
 
 
+func place_cfg(id: String) -> Dictionary:
+	for p in places():
+		if p["id"] == id:
+			return p
+	return {}
+
+
 func _new_run() -> void:
 	res = {"food": 0.0, "scrap": 0.0, "meds": 0.0}
 	shop_levels.clear()
-	shop_workers.clear()
 	for s in shops():
 		shop_levels[s["id"]] = 1 if float(s["open_cost"]) <= 0.0 else 0
-		shop_workers[s["id"]] = 0
-	survivors = int(c("start_survivors")) + hope_level("friends")
-	shooters = int(c("start_shooters"))
+	people.clear()
+	next_person_id = 1
+	var a := make_person("gunner")
+	a["at"] = "roof"
+	a["trait"] = "none"
+	var b := make_person("cook")
+	b["at"] = "mart"
+	if b["trait"] == "coward":
+		b["trait"] = "none"
+	people.append(a)
+	people.append(b)
+	for i in hope_level("friends"):
+		people.append(make_person())
 	recruits = 0
 	barricade_level = 1
 	gun_level = 1
@@ -107,8 +159,85 @@ func _new_run() -> void:
 	wave_timer = c("wave_interval_sec")
 	wave_active = false
 	zombies.clear()
-	expedition_left = 0.0
+	expedition = {}
 	expeditions_done = 0
+	extra_zombies = 0
+	fire_cd = 0.0
+	shutter_cd = 0.0
+	shutter_left = 0.0
+	blackout_left = 0.0
+	dps_malus_left = 0.0
+	event_timer = c("event_min_sec")
+
+
+# ---------------------------------------------------------------- 생존자
+
+## 직업을 비우면 무작위. 특성은 절반 확률로 없음.
+func make_person(job: String = "") -> Dictionary:
+	var jobs: Array = cfg["jobs"].keys()
+	var traits: Array = cfg["traits"].keys()
+	if job == "":
+		job = jobs[_rng.randi() % jobs.size()]
+	var t := "none"
+	if _rng.randf() >= 0.5:
+		t = traits[1 + _rng.randi() % (traits.size() - 1)]
+	if job == "gunner" and t == "coward":
+		t = "none"
+	var id := next_person_id
+	next_person_id += 1
+	var names: Array = cfg["names"]
+	var person_name: String = names[(id * 7 + _rng.randi() % names.size()) % names.size()]
+	return {"id": id, "name": person_name, "job": job, "trait": t, "at": "idle", "hurt": 0.0}
+
+
+func person(id: int) -> Dictionary:
+	for p in people:
+		if int(p["id"]) == id:
+			return p
+	return {}
+
+
+func able(p: Dictionary) -> bool:
+	return float(p["hurt"]) <= 0.0 and p["at"] != "exp"
+
+
+## 그 자리에서 일할 수 있는 생존자 목록 (부상자 제외)
+func at(where: String) -> Array:
+	var out: Array = []
+	for p in people:
+		if p["at"] == where and able(p):
+			out.append(p)
+	return out
+
+
+func idle_list() -> Array:
+	return at("idle")
+
+
+func idle_count() -> int:
+	return idle_list().size()
+
+
+func shooters() -> Array:
+	return at("roof")
+
+
+func person_label(p: Dictionary) -> String:
+	var text: String = "%s (%s" % [p["name"], job_cfg(p["job"])["name"]]
+	if p["trait"] != "none":
+		text += ", " + str(trait_cfg(p["trait"])["name"])
+	return text + ")"
+
+
+func person_detail(p: Dictionary) -> String:
+	if p["at"] == "exp":
+		return "원정 중"
+	if float(p["hurt"]) > 0.0:
+		return "부상 %d초" % ceili(float(p["hurt"]))
+	var text: String = job_cfg(p["job"])["desc"]
+	if p["trait"] != "none":
+		text += " · " + str(trait_cfg(p["trait"])["desc"])
+	return text
 
 
 # ---------------------------------------------------------------- 계산
@@ -136,12 +265,22 @@ func fast() -> bool:
 	return hope_level("stairs") > 0 and floor_no < best_floor
 
 
+func can_fire() -> bool:
+	return floor_no >= 3 or roof
+
+
+func can_shutter() -> bool:
+	return floor_no >= 5 or roof
+
+
 func resource_mult(resource: String) -> float:
 	var m := 1.0 + 0.1 * hope_level("instinct")
 	if cleared(1) and (resource == "food" or resource == "scrap"):
 		m *= 1.25
 	if cleared(2) and resource == "meds":
 		m *= 1.25
+	if blackout_left > 0.0:
+		m *= 0.5
 	return m
 
 
@@ -149,14 +288,28 @@ func worker_bonus() -> float:
 	return c("survivor_bonus") + (0.1 if cleared(4) else 0.0)
 
 
+## 직업이 매장 자원과 맞으면 보너스 2배, 부지런함은 +10%p
+func person_bonus(p: Dictionary, s: Dictionary) -> float:
+	var b := worker_bonus() * (2.0 if job_cfg(p["job"])["resource"] == s["resource"] else 1.0)
+	if p["trait"] == "diligent":
+		b += 0.1
+	return b
+
+
+func workers_at(id: String) -> int:
+	return at(id).size()
+
+
 func shop_rate(id: String) -> float:
 	var lvl: int = shop_levels[id]
 	if lvl <= 0:
 		return 0.0
 	var s := shop_cfg(id)
-	var workers: int = shop_workers[id]
+	var bonus := 0.0
+	for p in at(id):
+		bonus += person_bonus(p, s)
 	return float(s["base_rate"]) * lvl * pow(c("rate_growth_per_level"), lvl - 1) \
-		* (1.0 + worker_bonus() * workers) * resource_mult(s["resource"])
+		* (1.0 + bonus) * resource_mult(s["resource"])
 
 
 func rate_of(resource: String) -> float:
@@ -165,6 +318,24 @@ func rate_of(resource: String) -> float:
 		if s["resource"] == resource:
 			total += shop_rate(s["id"])
 	return total
+
+
+## 손재주 1명당 강화 비용 -3%, 최대 5명
+func handy_mult() -> float:
+	var n := 0
+	for p in people:
+		if p["trait"] == "handy":
+			n += 1
+	return 1.0 - 0.03 * min(5, n)
+
+
+## 매장에서 일하는 정비공 1명당 바리케이드 수리 +20%, 최대 3명
+func repair_mult() -> float:
+	var n := 0
+	for p in people:
+		if p["job"] == "mech" and able(p) and p["at"] != "idle" and p["at"] != "roof":
+			n += 1
+	return 1.0 + 0.2 * min(3, n)
 
 
 func can_open_floor(id: String) -> bool:
@@ -177,7 +348,7 @@ func open_cost(id: String) -> float:
 
 func upgrade_cost(id: String) -> float:
 	var lvl: int = shop_levels[id]
-	return c("upgrade_cost_base") * float(shop_cfg(id)["cost_mult"]) * pow(c("upgrade_cost_growth"), lvl - 1)
+	return c("upgrade_cost_base") * float(shop_cfg(id)["cost_mult"]) * pow(c("upgrade_cost_growth"), lvl - 1) * handy_mult()
 
 
 func recruit_cost() -> float:
@@ -189,11 +360,11 @@ func barricade_max_hp() -> float:
 
 
 func barricade_cost() -> float:
-	return c("barricade_cost_base") * pow(c("barricade_cost_growth"), barricade_level - 1)
+	return c("barricade_cost_base") * pow(c("barricade_cost_growth"), barricade_level - 1) * handy_mult()
 
 
 func gun_cost() -> float:
-	return c("gun_cost_base") * pow(c("gun_cost_growth"), gun_level - 1)
+	return c("gun_cost_base") * pow(c("gun_cost_growth"), gun_level - 1) * handy_mult()
 
 
 func per_shooter_dps() -> float:
@@ -201,31 +372,28 @@ func per_shooter_dps() -> float:
 		* (1.3 if cleared(3) else 1.0) * (1.0 + 0.1 * hope_level("marksman"))
 
 
+## 사수 직업은 2배, 명사수 특성은 1.5배
+func shooter_power(p: Dictionary) -> float:
+	return (2.0 if p["job"] == "gunner" else 1.0) * (1.5 if p["trait"] == "sharp" else 1.0)
+
+
 func shooter_dps() -> float:
-	return shooters * per_shooter_dps()
+	var power := 0.0
+	for p in shooters():
+		power += shooter_power(p)
+	return power * per_shooter_dps() * (0.8 if dps_malus_left > 0.0 else 1.0)
 
 
 func tap_damage() -> float:
 	return max(3.0, per_shooter_dps() * 0.6)
 
 
-func expedition_cost() -> float:
-	return c("expedition_cost_meds") * pow(c("expedition_cost_growth"), expeditions_done)
+func expedition_cost(place: Dictionary) -> float:
+	return c("expedition_cost_meds") * pow(c("expedition_cost_growth"), expeditions_done) * float(place["cost_mult"])
 
 
 func expedition_scrap() -> float:
 	return c("expedition_scrap_base") * pow(c("wave_reward_growth"), global_wave() - 1) * (1.0 + expeditions_done * 0.1)
-
-
-func workers_total() -> int:
-	var n := 0
-	for id in shop_workers:
-		n += int(shop_workers[id])
-	return n
-
-
-func idle_survivors() -> int:
-	return survivors - shooters - workers_total()
 
 
 func wave_reward() -> float:
@@ -254,17 +422,42 @@ func hope_maxed(h: Dictionary) -> bool:
 	return int(h["max"]) > 0 and hope_level(h["id"]) >= int(h["max"])
 
 
-## 이번 웨이브의 좀비 체력 목록. 마지막 원소가 보스일 수 있다.
+## 이번 웨이브의 좀비 목록 [{"type", "hp"}]. 층이 오를수록 러너, 덩치, 비명꾼이 섞인다.
 func wave_spec() -> Array:
-	var n := int(c("zombie_base_count")) + int(wave / 10.0)
+	var n := int(c("zombie_base_count")) + int(wave / 10.0) + extra_zombies
 	var hp := c("zombie_hp_base") * pow(c("zombie_hp_growth"), global_wave() - 1)
+	var g := global_wave()
+	var unlock: Dictionary = cfg["zombie_unlock_wave"]
 	var list: Array = []
 	for i in n:
-		list.append(hp)
+		var t := "n"
+		if g >= int(unlock["s"]) and i % 5 == 4:
+			t = "s"
+		elif g >= int(unlock["b"]) and i % 4 == 3:
+			t = "b"
+		elif g >= int(unlock["r"]) and i % 3 == 2:
+			t = "r"
+		list.append({"type": t, "hp": hp * float(zombie_cfg(t)["hp"])})
 	if is_boss_wave():
 		var mult := c("floor_boss_mult") if wave == int(c("waves_per_floor")) else c("mid_boss_mult")
-		list.append(hp * mult)
+		list.append({"type": "boss", "hp": hp * mult})
 	return list
+
+
+## "일반 2 · 러너 1" 같은 다음 웨이브 요약
+func wave_summary() -> String:
+	var counts := {}
+	for z in wave_spec():
+		counts[z["type"]] = int(counts.get(z["type"], 0)) + 1
+	var parts: Array = []
+	for t in cfg["zombies"].keys():
+		if counts.has(t):
+			parts.append("%s %d" % [zombie_cfg(t)["name"], counts[t]])
+	return " · ".join(parts)
+
+
+func blackout_cost() -> float:
+	return max(30.0, rate_of("scrap") * 40.0)
 
 
 # ---------------------------------------------------------------- 행동
@@ -288,31 +481,29 @@ func upgrade_shop(id: String) -> bool:
 	return true
 
 
-func recruit() -> bool:
+## 모집한 생존자를 돌려준다. 실패하면 빈 Dictionary.
+func recruit() -> Dictionary:
 	var cost := recruit_cost()
 	if res["food"] < cost:
-		return false
+		return {}
 	res["food"] -= cost
 	recruits += 1
-	survivors += 1
-	return true
+	var p := make_person()
+	people.append(p)
+	structure_changed.emit()
+	return p
 
 
-## id 가 "roof" 이면 사수, 아니면 매장 일꾼. delta 는 +1 또는 -1.
-func assign(id: String, delta: int) -> bool:
-	if delta > 0 and idle_survivors() <= 0:
+## where: "idle", "roof", 매장 id. 겁쟁이는 사수가 될 수 없다.
+func assign(pid: int, where: String) -> bool:
+	var p := person(pid)
+	if p.is_empty() or p["at"] == "exp":
 		return false
-	if id == "roof":
-		if shooters + delta < 0:
-			return false
-		shooters += delta
-		return true
-	if shop_levels.get(id, 0) <= 0:
+	if where == "roof" and p["trait"] == "coward":
 		return false
-	var current: int = shop_workers[id]
-	if current + delta < 0:
+	if where != "idle" and where != "roof" and int(shop_levels.get(where, 0)) <= 0:
 		return false
-	shop_workers[id] = current + delta
+	p["at"] = where
 	return true
 
 
@@ -335,12 +526,55 @@ func upgrade_gun() -> bool:
 	return true
 
 
-func start_expedition() -> bool:
-	var cost := expedition_cost()
-	if expedition_left > 0.0 or res["meds"] < cost:
-		return false
+## 대기 중인 생존자 1명을 보낸다. 행운아, 의무병이 먼저 간다. 보낸 사람을 돌려준다.
+func start_expedition(place_id: String) -> Dictionary:
+	var place := place_cfg(place_id)
+	var cost := expedition_cost(place)
+	if not expedition.is_empty() or res["meds"] < cost:
+		return {}
+	var cand := idle_list()
+	if cand.is_empty():
+		return {}
+	var pick: Dictionary = cand[0]
+	for p in cand:
+		if p["job"] == "medic":
+			pick = p
+			break
+	for p in cand:
+		if p["trait"] == "lucky":
+			pick = p
+			break
 	res["meds"] -= cost
-	expedition_left = c("expedition_sec")
+	pick["at"] = "exp"
+	expedition = {"left": c("expedition_sec"), "place": place_id, "pid": int(pick["id"])}
+	return pick
+
+
+func expedition_idle_ok(place: Dictionary) -> bool:
+	return expedition.is_empty() and idle_count() > 0 and res["meds"] >= expedition_cost(place)
+
+
+## 화염병: 모든 좀비에게 큰 피해 (3층부터)
+func use_fire() -> bool:
+	if not can_fire() or fire_cd > 0.0 or not wave_active or zombies.is_empty():
+		return false
+	var dmg := shooter_dps() * 6.0 + tap_damage() * 5.0
+	var alive: Array = []
+	for z in zombies:
+		z["hp"] = float(z["hp"]) - dmg
+		if float(z["hp"]) > 0.0:
+			alive.append(z)
+	zombies = alive
+	fire_cd = c("fire_cooldown_sec")
+	return true
+
+
+## 셔터: 잠깐 동안 바리케이드가 피해를 받지 않는다 (5층부터)
+func use_shutter() -> bool:
+	if not can_shutter() or shutter_cd > 0.0 or not wave_active:
+		return false
+	shutter_left = c("shutter_sec")
+	shutter_cd = c("shutter_cooldown_sec")
 	return true
 
 
@@ -377,10 +611,65 @@ func tap_attack() -> bool:
 	return true
 
 
+# ---------------------------------------------------------------- 이벤트
+
+func event_cfg(id: String) -> Dictionary:
+	for e in EVENTS:
+		if e["id"] == id:
+			return e
+	return {}
+
+
+func event_text(id: String) -> String:
+	match id:
+		"radio":
+			return "근처 상가에 갇힌 2명이 도움을 청합니다.\n받아들이면 다음 웨이브에 좀비가 3마리 더 따라옵니다."
+		"blackout":
+			return "몰 전기가 나갔습니다. 30초 동안 생산이 절반이 됩니다.\n고철 %s으로 발전기를 바로 고칠 수 있어요." % fmt(blackout_cost())
+		"supply":
+			return "헬기가 옥상에 보급품을 떨어뜨렸습니다.\n받으러 가면 30초 동안 화력이 20% 줄어요."
+	return ""
+
+
+## 선택 결과를 적용하고 알림 문구를 돌려준다. choice 는 "a" 또는 "b".
+func answer_event(id: String, choice: String) -> String:
+	paused = false
+	var result := ""
+	match id:
+		"radio":
+			if choice == "a":
+				people.append(make_person())
+				people.append(make_person())
+				extra_zombies = 3
+				result = "생존자 +2"
+			else:
+				result = "무전을 끊었다"
+		"blackout":
+			if choice == "a" and res["scrap"] >= blackout_cost():
+				res["scrap"] -= blackout_cost()
+				result = "전기가 돌아왔다"
+			elif choice == "a":
+				blackout_left = 30.0
+				result = "고철이 모자라 수리 실패"
+			else:
+				blackout_left = 30.0
+				result = "30초 동안 생산 절반"
+		"supply":
+			if choice == "a":
+				for r in RESOURCES:
+					res[r] += max(20.0, rate_of(r) * 120.0)
+				dps_malus_left = 30.0
+				result = "식량·고철·약품 2분치 획득"
+			else:
+				result = "보급품을 포기했다"
+	structure_changed.emit()
+	return result
+
+
 # ---------------------------------------------------------------- 시간 흐름
 
 func _process(delta: float) -> void:
-	if cfg.is_empty():
+	if cfg.is_empty() or paused:
 		return
 	tick(delta)
 	_save_timer += delta
@@ -392,20 +681,32 @@ func _process(delta: float) -> void:
 func tick(delta: float) -> void:
 	for r in RESOURCES:
 		res[r] += rate_of(r) * delta
+	for p in people:
+		if float(p["hurt"]) > 0.0:
+			p["hurt"] = max(0.0, float(p["hurt"]) - delta)
+	fire_cd = max(0.0, fire_cd - delta)
+	shutter_cd = max(0.0, shutter_cd - delta)
+	blackout_left = max(0.0, blackout_left - delta)
+	dps_malus_left = max(0.0, dps_malus_left - delta)
 
 	if roof:
 		pass
 	elif wave_active:
 		_tick_wave(delta)
 	else:
-		barricade_hp = min(barricade_max_hp(), barricade_hp + barricade_max_hp() * c("barricade_repair_ratio_per_sec") * delta)
+		barricade_hp = min(barricade_max_hp(), barricade_hp + barricade_max_hp() * c("barricade_repair_ratio_per_sec") * repair_mult() * delta)
 		wave_timer -= delta
 		if wave_timer <= 0.0:
 			_start_wave()
+		event_timer -= delta
+		if event_timer <= 0.0:
+			event_timer = _rng.randf_range(c("event_min_sec"), c("event_max_sec"))
+			paused = true
+			event_triggered.emit(EVENTS[_rng.randi() % EVENTS.size()]["id"])
 
-	if expedition_left > 0.0:
-		expedition_left -= delta
-		if expedition_left <= 0.0:
+	if not expedition.is_empty():
+		expedition["left"] = float(expedition["left"]) - delta
+		if float(expedition["left"]) <= 0.0:
 			_finish_expedition()
 
 
@@ -413,21 +714,31 @@ func _start_wave() -> void:
 	wave_active = true
 	zombies.clear()
 	var spec := wave_spec()
-	var normal := int(c("zombie_base_count")) + int(wave / 10.0)
 	for i in spec.size():
-		zombies.append({"x": c("door_distance") + i * ZOMBIE_SPACING, "hp": spec[i], "max_hp": spec[i], "boss": i >= normal})
+		var hp: float = spec[i]["hp"]
+		zombies.append({"x": c("door_distance") + i * ZOMBIE_SPACING, "hp": hp, "max_hp": hp, "type": spec[i]["type"]})
+	extra_zombies = 0
+
+
+func screamer_alive() -> bool:
+	for z in zombies:
+		if z["type"] == "s":
+			return true
+	return false
 
 
 func _tick_wave(delta: float) -> void:
 	var speed_mult := 2.0 if fast() else 1.0
-	var speed := c("zombie_speed") * speed_mult
+	var scream := 1.5 if screamer_alive() else 1.0
 	var zdps := zombie_dps()
+	shutter_left = max(0.0, shutter_left - delta)
 	for z in zombies:
-		z["x"] = max(0.0, float(z["x"]) - speed * delta)
-		if z["x"] <= 0.0:
-			barricade_hp -= zdps * (3.0 if z["boss"] else 1.0) * delta
+		var zc := zombie_cfg(z["type"])
+		z["x"] = max(0.0, float(z["x"]) - c("zombie_speed") * float(zc["speed"]) * scream * speed_mult * delta)
+		if z["x"] <= 0.0 and shutter_left <= 0.0:
+			barricade_hp -= zdps * float(zc["dmg"]) * delta
 
-	if shooters > 0 and not zombies.is_empty() and float(_front()["x"]) <= c("door_distance"):
+	if not zombies.is_empty() and float(_front()["x"]) <= c("door_distance"):
 		_damage_front(shooter_dps() * delta * speed_mult)
 
 	if barricade_hp <= 0.0:
@@ -479,6 +790,7 @@ func _advance() -> float:
 func _end_wave(won: bool) -> void:
 	wave_active = false
 	zombies.clear()
+	shutter_left = 0.0
 	wave_timer = c("wave_interval_sec") * (0.5 if fast() else 1.0)
 	if won:
 		_advance()
@@ -495,22 +807,54 @@ func _lose_wave() -> void:
 
 
 func _finish_expedition() -> void:
-	expedition_left = 0.0
-	var scrap := expedition_scrap()
-	res["scrap"] += scrap
-	survivors += 1
+	var e := expedition
+	expedition = {}
 	expeditions_done += 1
-	toast.emit("원정대 귀환! 생존자 +1, 고철 +%s" % fmt(scrap))
+	var p := person(int(e["pid"]))
+	var place := place_cfg(e["place"])
+	var luck := 1.3 if (not p.is_empty() and p["trait"] == "lucky") else 1.0
+	var base := expedition_scrap() * luck
+	var out: Array = []
+	match String(e["place"]):
+		"gas":
+			res["scrap"] += base * 1.5
+			out.append("고철 +" + fmt(base * 1.5))
+			if _rng.randf() < 0.3:
+				people.append(make_person())
+				out.append("생존자 +1")
+		"hospital":
+			res["meds"] += base * 0.4
+			out.append("약품 +" + fmt(base * 0.4))
+			if _rng.randf() < 0.6:
+				people.append(make_person("medic"))
+				out.append("의무병 합류")
+		"police":
+			res["scrap"] += base * 0.5
+			people.append(make_person("gunner"))
+			out.append("사수 합류")
+			if _rng.randf() < 0.25:
+				gun_level += 1
+				out.append("무기 Lv +1")
+	if not p.is_empty():
+		p["at"] = "idle"
+		var risk := float(place["risk"]) * (0.5 if p["job"] == "medic" else 1.0)
+		if _rng.randf() < risk:
+			p["hurt"] = c("hurt_sec")
+			out.append(str(p["name"]) + " 부상")
+	structure_changed.emit()
+	expedition_returned.emit(place["name"], out)
 
 
 # ---------------------------------------------------------------- 오프라인
 
 ## 웨이브 결과를 화력과 좀비 강도로 빠르게 판정한다.
 func _quick_wave_win() -> bool:
-	var hps := wave_spec()
+	var spec := wave_spec()
 	var total := 0.0
-	for hp in hps:
-		total += float(hp)
+	var dmg := 0.0
+	for z in spec:
+		total += float(z["hp"])
+		dmg += float(zombie_cfg(z["type"])["dmg"])
 	var dps := shooter_dps()
 	if dps <= 0.0:
 		return false
@@ -518,8 +862,7 @@ func _quick_wave_win() -> bool:
 	var kill := total / dps
 	if kill <= travel:
 		return true
-	var leak := (kill - travel) * zombie_dps() * hps.size() * 0.5
-	return leak < barricade_max_hp()
+	return (kill - travel) * dmg * zombie_dps() * 0.5 < barricade_max_hp()
 
 
 func _simulate_offline(seconds: float) -> Dictionary:
@@ -527,6 +870,8 @@ func _simulate_offline(seconds: float) -> Dictionary:
 	for r in RESOURCES:
 		gains[r] = rate_of(r) * seconds
 		res[r] += gains[r]
+	for p in people:
+		p["hurt"] = max(0.0, float(p["hurt"]) - seconds)
 	var won := 0
 	var lost := 0
 	var t := seconds
@@ -542,12 +887,18 @@ func _simulate_offline(seconds: float) -> Dictionary:
 			lost += 1
 			_lose_wave()
 			break
-	if expedition_left > 0.0:
-		expedition_left = max(0.01, expedition_left - seconds)
+	if not expedition.is_empty():
+		expedition["left"] = max(0.01, float(expedition["left"]) - seconds)
 	barricade_hp = barricade_max_hp()
 	wave_active = false
 	zombies.clear()
 	wave_timer = c("wave_interval_sec")
+	fire_cd = 0.0
+	shutter_cd = 0.0
+	shutter_left = 0.0
+	blackout_left = 0.0
+	dps_malus_left = 0.0
+	extra_zombies = 0
 	return {"seconds": seconds, "gains": gains, "won": won, "lost": lost}
 
 
@@ -555,13 +906,12 @@ func _simulate_offline(seconds: float) -> Dictionary:
 
 func save_game() -> void:
 	var data := {
-		"version": 2,
+		"version": 3,
 		"time": Time.get_unix_time_from_system(),
 		"res": res,
 		"shop_levels": shop_levels,
-		"shop_workers": shop_workers,
-		"survivors": survivors,
-		"shooters": shooters,
+		"people": people,
+		"next_person_id": next_person_id,
 		"recruits": recruits,
 		"barricade_level": barricade_level,
 		"barricade_hp": barricade_hp,
@@ -570,8 +920,9 @@ func save_game() -> void:
 		"wave": wave,
 		"roof": roof,
 		"wave_timer": wave_timer,
-		"expedition_left": expedition_left,
+		"expedition": expedition,
 		"expeditions_done": expeditions_done,
+		"event_timer": event_timer,
 		"hope_points": hope_points,
 		"hope_levels": hope_levels,
 		"best_floor": best_floor,
@@ -599,12 +950,18 @@ func load_game() -> void:
 	for r in RESOURCES:
 		res[r] = float(d.get("res", {}).get(r, 0.0))
 	var levels: Dictionary = d.get("shop_levels", {})
-	var workers: Dictionary = d.get("shop_workers", {})
 	for id in shop_levels.keys():
 		shop_levels[id] = int(levels.get(id, shop_levels[id]))
-		shop_workers[id] = int(workers.get(id, 0))
-	survivors = int(d.get("survivors", survivors))
-	shooters = int(d.get("shooters", shooters))
+	var saved_people: Array = d.get("people", [])
+	if not saved_people.is_empty():
+		people.clear()
+		for sp in saved_people:
+			# JSON 은 숫자를 float 으로 읽으므로 id 를 int 로 되돌린다
+			var p: Dictionary = sp
+			p["id"] = int(p["id"])
+			p["hurt"] = float(p.get("hurt", 0.0))
+			people.append(p)
+	next_person_id = int(d.get("next_person_id", people.size() + 1))
 	recruits = int(d.get("recruits", 0))
 	barricade_level = int(d.get("barricade_level", 1))
 	gun_level = int(d.get("gun_level", 1))
@@ -613,8 +970,9 @@ func load_game() -> void:
 	roof = bool(d.get("roof", false))
 	barricade_hp = float(d.get("barricade_hp", barricade_max_hp()))
 	wave_timer = float(d.get("wave_timer", c("wave_interval_sec")))
-	expedition_left = float(d.get("expedition_left", 0.0))
+	expedition = d.get("expedition", {})
 	expeditions_done = int(d.get("expeditions_done", 0))
+	event_timer = float(d.get("event_timer", c("event_min_sec")))
 
 	var saved_time := float(d.get("time", Time.get_unix_time_from_system()))
 	var elapsed: float = clamp(Time.get_unix_time_from_system() - saved_time, 0.0, offline_cap())
