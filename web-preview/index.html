@@ -55,6 +55,10 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-acti
 .skills{position:absolute;left:8px;bottom:44px;display:flex;flex-direction:column;gap:6px}
 .skills .act{min-width:64px;padding:4px 8px;min-height:44px;font-size:15px;box-shadow:0 2px 0 #000}
 .pick{font:400 15px "Do Hyeon",sans-serif;min-height:44px;min-width:110px;padding:4px 8px;border-radius:8px;border:1px solid var(--edge);background:#2d2938;color:var(--ink)}
+.bulk{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.bulk span{color:var(--dim);font-size:13px;margin-right:auto}
+.bulk button{font:400 16px "Do Hyeon",sans-serif;min-width:56px;min-height:40px;border-radius:8px;border:1px solid var(--edge);background:var(--panel);color:var(--dim);cursor:pointer}
+.bulk button[aria-pressed=true]{background:var(--lamp);color:#1b1408;border-color:var(--lamp)}
 [hidden]{display:none!important}
 button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 </style>
@@ -78,7 +82,7 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
   <div class="res" id="res"></div>
   <div class="tabs" role="tablist" id="tabs"></div>
   <div class="panel" id="panel"></div>
-  <p class="note">웹 미리보기 버전입니다. 1층에서 시작해 층마다 웨이브 100개를 막으면 위층으로 올라가고, 옥상에 닿으면 탈출해서 희망 포인트로 영구 강화를 삽니다. 생존자는 직업과 성격이 있고, 좀비는 층이 오를수록 종류가 늘어납니다. 3층부터 화염병, 5층부터 셔터 스킬을 쓸 수 있어요. 20배 속도는 확인용이에요. 진행은 이 브라우저에만 저장되고, 그림은 임시 도트입니다.</p>
+  <p class="note">웹 미리보기 버전입니다. 1층에서 시작해 층마다 웨이브 100개를 막으면 위층으로 올라가고, 옥상에 닿으면 탈출해서 희망 포인트로 영구 강화를 삽니다. 생존자는 직업과 성격이 있고, 좀비는 층이 오를수록 종류가 늘어납니다. 3층부터 화염병, 5층부터 셔터 스킬을 쓸 수 있어요. 강화는 1배, 10배, 100배로 한 번에 살 수 있고, 생존자는 사수, 바리케이드 수리, 매장 일꾼으로 나눠 배치해요. 20배 속도는 확인용이에요. 진행은 이 브라우저에만 저장되고, 그림은 임시 도트입니다.</p>
 </div>
 <div class="overlay" id="ov" hidden><div class="card"><h2 id="ovT"></h2><p id="ovP"></p><div class="btns" id="ovB"></div></div></div>
 
@@ -105,7 +109,7 @@ const B={
   {n:5,name:"5층 사무동",passive:"셔터 내리기 스킬, 오프라인 보상 최대 +2시간"}],
  jobs:{
   cook:{name:"요리사",res:"food",desc:"식량 매장 보너스 2배"},
-  mech:{name:"정비공",res:"scrap",desc:"고철 매장 보너스 2배, 바리케이드 수리 +20%"},
+  mech:{name:"정비공",res:"scrap",desc:"고철 매장 보너스 2배, 수리 담당일 때 수리 2배"},
   medic:{name:"의무병",res:"meds",desc:"약품 매장 보너스 2배, 원정 부상 확률 절반"},
   gunner:{name:"사수",res:null,desc:"사수로 배치하면 화력 2배"}},
  traits:{
@@ -129,7 +133,7 @@ const B={
  wavesPerFloor:100,
  upBase:8,upGrow:1.13,rateGrow:1.07,workerBonus:0.25,
  startSurv:2,recBase:15,recGrow:1.3,
- barHp:60,barHpGrow:1.2,barCost:20,barCostGrow:1.32,barRepair:0.08,
+ barHp:60,barHpGrow:1.2,barCost:20,barCostGrow:1.32,barRepair:0.08,repairWave:0.015,repairIdle:0.25,
  shootDps:3,shootLvGrow:1.18,shootCost:25,shootCostGrow:1.25,
  waveSec:25,zBase:3,zHp:6,zHpGrow:1.05,zDps:1.2,zDpsGrow:1.035,zSpeed:45,door:300,
  midBossMult:6,floorBossMult:12,
@@ -193,16 +197,22 @@ const rate=id=>{const l=S.lv[id];if(l<=0)return 0;const s=shop(id);
   return s.rate*l*B.rateGrow**(l-1)*(1+bonus)*resMult(s.r)};
 const rateOf=r=>B.shops.filter(s=>s.r===r).reduce((a,s)=>a+rate(s.id),0);
 const handyMult=()=>1-0.03*Math.min(5,S.people.filter(p=>p.trait==="handy").length);
-const upCost=id=>B.upBase*shop(id).mult*B.upGrow**(S.lv[id]-1)*handyMult();
+const upCostAt=(id,l)=>B.upBase*shop(id).mult*B.upGrow**(l-1)*handyMult();
+const upCost=(id,n=1)=>sumCost(l=>upCostAt(id,l),S.lv[id],n);
 const recCost=()=>B.recBase*B.recGrow**S.rec*(cleared(4)?0.8:1);
 const barMax=()=>B.barHp*B.barHpGrow**(S.barLv-1)*(cleared(2)?1.2:1);
-const barCost=()=>B.barCost*B.barCostGrow**(S.barLv-1)*handyMult();
-const shootCost=()=>B.shootCost*B.shootCostGrow**(S.shootLv-1)*handyMult();
+const barCost=(n=1)=>sumCost(l=>B.barCost*B.barCostGrow**(l-1)*handyMult(),S.barLv,n);
+const shootCost=(n=1)=>sumCost(l=>B.shootCost*B.shootCostGrow**(l-1)*handyMult(),S.shootLv,n);
 const perShooter=()=>B.shootDps*B.shootLvGrow**(S.shootLv-1)*(cleared(3)?1.3:1)*(1+0.1*hl("marksman"));
 const shooterPower=p=>(p.job==="gunner"?2:1)*(p.trait==="sharp"?1.5:1);
 const dps=()=>shooters().reduce((a,p)=>a+shooterPower(p),0)*perShooter()*(S.dpsMalus>0?0.8:1);
 const tapDmg=()=>Math.max(3,perShooter()*0.6);
-const repairMult=()=>1+0.2*Math.min(3,S.people.filter(p=>p.job==="mech"&&able(p)&&p.at!=="idle"&&p.at!=="roof").length);
+// 수리 담당: 정비공은 2명 몫
+const repairPower=()=>at("repair").reduce((a,p)=>a+(p.job==="mech"?2:1),0);
+const repairMult=()=>1+B.repairIdle*repairPower();
+const waveRepair=()=>barMax()*B.repairWave*repairPower();
+// n번 연속 강화 비용 합계. f(레벨)이 그 레벨에서의 비용
+const sumCost=(f,lv,n)=>{let t=0;for(let k=0;k<n;k++)t+=f(lv+k);return t};
 const expCost=pl=>B.expCost*B.expGrow**S.expDone*pl.costMult;
 const expScrap=()=>B.expScrap*B.rewGrow**(g()-1)*(1+S.expDone*0.1);
 const reward=()=>B.rewBase*B.rewGrow**(g()-1)*(isBoss()?5:1);
@@ -210,7 +220,8 @@ const isBoss=()=>S.wave%10===0;
 const fast=()=>hl("stairs")>0&&S.floor<S.bestFloor;
 const offCap=()=>B.offCap+3600*hl("rest")+(cleared(5)?7200:0);
 const hopeGain=()=>Math.floor(((S.roof?5*B.wavesPerFloor:g()-1))/10);
-const hopeCost=h=>Math.ceil(h.cost*h.grow**hl(h.id));
+const hopeN=(h,n=1)=>h.max?Math.max(0,Math.min(n,h.max-hl(h.id))):n;
+const hopeCost=(h,n=1)=>{let t=0;for(let k=0;k<hopeN(h,n);k++)t+=Math.ceil(h.cost*h.grow**(hl(h.id)+k));return t};
 const openable=s=>s.floor<=S.floor;
 const canFire=()=>S.floor>=3||S.roof;
 const canShutter=()=>S.floor>=5||S.roof;
@@ -242,14 +253,14 @@ const blackoutCost=()=>Math.max(30,rateOf("scrap")*40);
 // ---------- 행동 ----------
 const A={
   open(id){const s=shop(id);if(!openable(s)||S.lv[id]>0||S.res.scrap<s.open)return false;S.res.scrap-=s.open;S.lv[id]=1;return true},
-  up(id){const c=upCost(id);if(S.lv[id]<=0||S.res.scrap<c)return false;S.res.scrap-=c;S.lv[id]++;return true},
+  up(id,n=1){const c=upCost(id,n);if(S.lv[id]<=0||S.res.scrap<c)return false;S.res.scrap-=c;S.lv[id]+=n;return true},
   recruit(){const c=recCost();if(S.res.food<c)return false;S.res.food-=c;S.rec++;const p=makePerson();S.people.push(p);return p},
-  // where: "idle" | "roof" | 매장 id
+  // where: "idle" | "roof" | "repair" | 매장 id
   assign(pid,where){const p=person(pid);if(!p||p.at==="exp")return false;
     if(where==="roof"&&p.trait==="coward")return false;
-    if(where!=="idle"&&where!=="roof"&&S.lv[where]<=0)return false;p.at=where;return true},
-  bar(){const c=barCost();if(S.res.scrap<c)return false;S.res.scrap-=c;S.barLv++;S.barHp=barMax();return true},
-  gun(){const c=shootCost();if(S.res.meds<c)return false;S.res.meds-=c;S.shootLv++;return true},
+    if(where!=="idle"&&where!=="roof"&&where!=="repair"&&!(S.lv[where]>0))return false;p.at=where;return true},
+  bar(n=1){const c=barCost(n);if(S.res.scrap<c)return false;S.res.scrap-=c;S.barLv+=n;S.barHp=barMax();return true},
+  gun(n=1){const c=shootCost(n);if(S.res.meds<c)return false;S.res.meds-=c;S.shootLv+=n;return true},
   exp(placeId){const pl=B.places.find(x=>x.id===placeId),c=expCost(pl);if(S.exp||S.res.meds<c)return false;
     const cand=idleList();if(!cand.length)return false;
     const p=cand.find(x=>x.trait==="lucky")||cand.find(x=>x.job==="medic")||cand[0];
@@ -257,8 +268,8 @@ const A={
   fire(){if(!canFire()||S.cd.fire>0||!S.active||!S.z.length)return false;const d=dps()*6+tapDmg()*5;
     S.z.forEach(z=>z.hp-=d);S.z=S.z.filter(z=>z.hp>0);S.cd.fire=B.fireCd;return true},
   shutterDown(){if(!canShutter()||S.cd.shutter>0||!S.active)return false;S.shutter=B.shutterSec;S.cd.shutter=B.shutterCd;return true},
-  hope(id){const h=B.hopeShop.find(x=>x.id===id),c=hopeCost(h);if((h.max&&hl(id)>=h.max)||S.hopePts<c)return false;
-    S.hopePts-=c;S.hopeLv[id]=hl(id)+1;return true},
+  hope(id,n=1){const h=B.hopeShop.find(x=>x.id===id),k=hopeN(h,n),c=hopeCost(h,n);if(k<=0||S.hopePts<c)return false;
+    S.hopePts-=c;S.hopeLv[id]=hl(id)+k;return true},
   escape(){if(!S.roof)return 0;const gain=hopeGain();
     newRun({hopePts:S.hopePts+gain,hopeLv:S.hopeLv,bestFloor:Math.max(S.bestFloor,6),runs:S.runs+1});return gain},
   answer(evId,choice){const e=EVENTS.find(x=>x.id===evId);return (choice==="a"?e.a:e.b)[1]()}
@@ -299,6 +310,7 @@ function step(dt){
     S.z.forEach(z=>{const T=B.zombies[z.t];z.x=Math.max(0,z.x-B.zSpeed*T.speed*scream*f*dt);z.ph+=dt*8;
       if(z.x<=0&&S.shutter<=0)S.barHp-=zd*T.dmg*dt});
     if(S.z.length&&front().x<=B.door)hit(dps()*dt*f);
+    S.barHp=Math.min(barMax(),S.barHp+waveRepair()*dt*f);
     if(S.barHp<=0)endWave(false);else if(!S.z.length)endWave(true);
   }else{S.barHp=Math.min(barMax(),S.barHp+barMax()*B.barRepair*repairMult()*dt);S.timer-=dt;if(S.timer<=0)startWave();
     S.evT-=dt;if(S.evT<=0){S.evT=B.eventMin+rnd()*(B.eventMax-B.eventMin);onEvent("event",EVENTS[Math.floor(rnd()*EVENTS.length)])}}
@@ -310,7 +322,7 @@ function quickWave(){
   const travel=B.door/B.zSpeed,kill=total/d;
   if(kill<=travel)return true;
   const dmg=hps.reduce((a,z)=>a+B.zombies[z.t].dmg,0)*zDps()*0.5;
-  return (kill-travel)*dmg<barMax();
+  return (kill-travel)*Math.max(0,dmg-waveRepair())<barMax();
 }
 function simulateOffline(sec){
   const gains={food:0,scrap:0,meds:0};let won=0,lost=0,t=sec;
@@ -331,10 +343,11 @@ function fmt(n){
   return n.toFixed(2)+s;
 }
 const fr=n=>n<10?n.toFixed(1):fmt(n);
-if(typeof module!=="undefined")module.exports={B,RES,A,EVENTS,get S(){return S},set S(v){S=v},newRun,step,rate,rateOf,upCost,recCost,barCost,shootCost,expCost,dps,idle,idleList,g,simulateOffline,hopeGain,hopeCost,waveSpec,waveSummary,setEvent:f=>onEvent=f,barMax,zDps,openable,canFire,canShutter,setRnd:f=>rnd=f};
+if(typeof module!=="undefined")module.exports={B,RES,A,EVENTS,get S(){return S},set S(v){S=v},newRun,step,rate,rateOf,upCost,recCost,barCost,shootCost,expCost,dps,idle,idleList,g,simulateOffline,hopeGain,hopeCost,waveSpec,waveSummary,setEvent:f=>onEvent=f,barMax,zDps,openable,canFire,canShutter,setRnd:f=>rnd=f,repairPower,waveRepair,hopeN};
 
 // ---------- 저장 ----------
 const KEY="deadmall-save-v3";
+let bulk=1;try{bulk=+localStorage.getItem("deadmall-bulk")||1}catch(e){}
 let speed=1,tab="shops",rows=[],toastT=0,flash=0,modalOpen=false,evQueue=[];
 const RC={food:"#b8743c",scrap:"#7d8a96",meds:"#4f9c88"};
 function save(){S.time=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -377,12 +390,18 @@ function row(title,btn,ok,act,red){const d=document.createElement("div");d.class
   d.append(t,b);P().appendChild(d);rows.push(()=>{t.textContent=title();b.textContent=btn();b.disabled=!ok()})}
 function info(f,cls){const d=document.createElement("div");d.className=cls||"info";P().appendChild(d);rows.push(()=>{d.textContent=f()})}
 function head(text){const d=document.createElement("div");d.className="sec";d.textContent=text;P().appendChild(d)}
+// 강화 배수 고르기 (1배, 10배, 100배)
+function bulkBar(){const d=document.createElement("div");d.className="bulk";d.setAttribute("role","group");d.setAttribute("aria-label","강화 배수");
+  d.innerHTML='<span>강화 배수</span>'+[1,10,100].map(n=>`<button data-n="${n}" aria-pressed="${n===bulk}">×${n}</button>`).join("");
+  d.onclick=e=>{const n=+e.target.closest("button")?.dataset.n;if(n){bulk=n;try{localStorage.setItem("deadmall-bulk",n)}catch(_){}build()}};P().appendChild(d)}
+const upLabel=(cost,unit,n)=>"강화"+(n>1?" ×"+n:"")+"\n"+unit+" "+fmt(cost);
+const SPOT={idle:"대기",roof:"사수",repair:"수리"};
 function personRow(p){
   const d=document.createElement("div");d.className="row";const t=document.createElement("div");t.className="t";
   const sel=document.createElement("select");sel.className="pick";sel.setAttribute("aria-label",p.name+" 배치");
-  const opts=[["idle","대기"],["roof","사수"]].concat(B.shops.filter(s=>S.lv[s.id]>0).map(s=>[s.id,s.name]));
+  const opts=[["idle","대기"],["roof","사수"],["repair","수리"]].concat(B.shops.filter(s=>S.lv[s.id]>0).map(s=>[s.id,s.name]));
   sel.innerHTML=opts.map(([v,l])=>`<option value="${v}"${v==="roof"&&p.trait==="coward"?" disabled":""}>${l}</option>`).join("");
-  sel.onchange=()=>{A.assign(p.id,sel.value);refresh()};
+  sel.onchange=()=>{A.assign(p.id,sel.value);build()};
   d.append(t,sel);P().appendChild(d);
   rows.push(()=>{const tr=B.traits[p.trait];
     t.textContent=pname(p)+"\n"+(p.at==="exp"?"원정 중":p.hurt>0?"부상 "+Math.ceil(p.hurt)+"초":B.jobs[p.job].desc+(p.trait!=="none"?" · "+tr.desc:""));
@@ -392,19 +411,27 @@ function personRow(p){
 function build(){
   rows=[];P().innerHTML="";
   [...$("tabs").children].forEach(b=>b.setAttribute("aria-selected",b.dataset.k===tab));
+  if(tab==="shops"||tab==="def"||tab==="hope")bulkBar();
   if(tab==="shops")B.floors.forEach(f=>{
     if(f.n>S.floor)return;head(f.name);
     B.shops.filter(s=>s.floor===f.n).forEach(s=>{const id=s.id;
       if(S.lv[id]<=0)row(()=>s.name+" (닫힘)\n"+RN[s.r]+" 생산",()=>"열기\n고철 "+fmt(s.open),()=>S.res.scrap>=s.open,()=>{if(A.open(id))build()});
-      else row(()=>s.name+" Lv."+S.lv[id]+"\n"+RN[s.r]+" "+fr(rate(id))+"/초 · 일꾼 "+workersAt(id)+"명",()=>"강화\n고철 "+fmt(upCost(id)),()=>S.res.scrap>=upCost(id),()=>A.up(id))})});
+      else row(()=>s.name+" Lv."+S.lv[id]+"\n"+RN[s.r]+" "+fr(rate(id))+"/초 · 일꾼 "+workersAt(id)+"명",()=>upLabel(upCost(id,bulk),"고철",bulk),()=>S.res.scrap>=upCost(id,bulk),()=>A.up(id,bulk))})});
   if(tab==="surv"){
-    info(()=>"생존자 "+S.people.length+"명 · 대기 "+idle()+"명 · 사수 "+shooters().length+"명\n직업이 맞는 매장에 두면 보너스 2배, 사수 직업은 옥상에서 화력 2배");
+    info(()=>"생존자 "+S.people.length+"명 · 대기 "+idle()+"명 · 사수 "+shooters().length+"명\n사수, 바리케이드 수리, 매장 일꾼으로 나눠 배치해요. 직업이 맞는 매장에 두면 보너스 2배");
     row(()=>"생존자 모집\n직업과 특성은 무작위",()=>"모집\n식량 "+fmt(recCost()),()=>S.res.food>=recCost(),()=>{const p=A.recruit();if(p){toast(pname(p)+" 합류");build()}});
-    S.people.slice().sort((a,b)=>(a.at==="idle"?0:1)-(b.at==="idle"?0:1)).forEach(personRow);
+    // 위치별로 나눠 보여준다
+    const away=S.people.filter(p=>!able(p)),here=S.people.filter(able);
+    const group=(title,list,note)=>{if(!list.length&&!note)return;head(title+" "+list.length+"명");if(note)info(note);list.forEach(personRow)};
+    group("대기",here.filter(p=>p.at==="idle"));
+    group("사수 · 옥상",here.filter(p=>p.at==="roof"),()=>"총 화력 초당 "+fr(dps())+" · 사수 직업 2배, 명사수 1.5배");
+    group("바리케이드 수리",here.filter(p=>p.at==="repair"),()=>"웨이브 중 초당 "+fr(waveRepair())+" 수리 · 쉬는 시간 수리 속도 +"+Math.round((repairMult()-1)*100)+"%\n정비공은 2명 몫");
+    B.shops.filter(s=>S.lv[s.id]>0).forEach(s=>{const l=here.filter(p=>p.at===s.id);if(l.length)group("매장 · "+s.name,l)});
+    group("원정 · 부상",away);
   }
   if(tab==="def"){
-    row(()=>"바리케이드 Lv."+S.barLv+"\n내구도 "+fmt(Math.max(0,S.barHp))+" / "+fmt(barMax()),()=>"강화\n고철 "+fmt(barCost()),()=>S.res.scrap>=barCost(),A.bar);
-    row(()=>"사수 무기 Lv."+S.shootLv+"\n기본 화력 초당 "+fr(perShooter()),()=>"강화\n약품 "+fmt(shootCost()),()=>S.res.meds>=shootCost(),A.gun);
+    row(()=>"바리케이드 Lv."+S.barLv+"\n내구도 "+fmt(Math.max(0,S.barHp))+" / "+fmt(barMax())+" · 수리 담당 "+at("repair").length+"명",()=>upLabel(barCost(bulk),"고철",bulk),()=>S.res.scrap>=barCost(bulk),()=>A.bar(bulk));
+    row(()=>"사수 무기 Lv."+S.shootLv+"\n기본 화력 초당 "+fr(perShooter()),()=>upLabel(shootCost(bulk),"약품",bulk),()=>S.res.meds>=shootCost(bulk),()=>A.gun(bulk));
     info(()=>"총 화력 초당 "+fr(dps())+" · 탭 한 번에 "+fr(tapDmg())+"\n다음 웨이브: "+waveSummary());
     info(()=>"러너: 빠르지만 약함 · 덩치: 느리고 단단함, 바리케이드 피해 2배\n비명꾼: 살아 있는 동안 모든 좀비 속도 +50%\n화염병(3층부터): 모든 좀비에게 큰 피해 · 셔터(5층부터): 10초 무적");
   }
@@ -423,7 +450,7 @@ function build(){
   if(tab==="hope"){
     info(()=>"희망 포인트 "+S.hopePts+"점 · 탈출 "+S.runs+"회\n탈출할 때 웨이브 10개당 1점을 받아요.");
     B.hopeShop.forEach(h=>row(()=>h.name+" Lv."+hl(h.id)+(h.max?"/"+h.max:"")+"\n"+h.desc,
-      ()=>h.max&&hl(h.id)>=h.max?"최대":"구매\n희망 "+hopeCost(h),()=>!(h.max&&hl(h.id)>=h.max)&&S.hopePts>=hopeCost(h),()=>A.hope(h.id)));
+      ()=>{const k=hopeN(h,bulk);return k<=0?"최대":"구매"+(k>1?" ×"+k:"")+"\n희망 "+fmt(hopeCost(h,bulk))},()=>hopeN(h,bulk)>0&&S.hopePts>=hopeCost(h,bulk),()=>A.hope(h.id,bulk)));
   }
   refresh();
 }
@@ -478,7 +505,9 @@ function draw(t){
     const by=fy(S.floor)+2,br=Math.max(0,S.barHp/barMax());
     if(S.shutter>0){for(let i=0;i<5;i++)R(STX+1,by-12+i*3,26,2,"#9aa0a8")}
     R(STX+2,by,24,3,br>0?"#9a7a4a":"#3a2a1a");R(STX+2,by+4,24*br,2,br>.35?"#f2b84b":"#d2402f");
-    shooters().slice(0,10).forEach((p,i)=>{const x=STX+4+(i%5)*5;personDot(x,by+6+Math.floor(i/5)*2,p.job==="gunner"?"#d9603a":"#d98a3a",0,t);
+    at("repair").slice(0,4).forEach((p,i)=>{personDot(STX+20+(i%2)*4,by+6+Math.floor(i/2)*3,p.job==="mech"?"#5a8fc0":"#7aa0c0",1,t+i);
+      if(S.active&&Math.sin(t*10+i)>.7)R(STX+20+(i%2)*4,by+3,3,1,"#e0e0e0")});
+    shooters().slice(0,8).forEach((p,i)=>{const x=STX+3+(i%4)*4;personDot(x,by+6+Math.floor(i/4)*2,p.job==="gunner"?"#d9603a":"#d98a3a",0,t);
       if(S.active&&S.z.length&&Math.sin(t*20+i)>.6)R(x+2,by+4,1,2,"#ffe9a0")});
     S.z.forEach(z=>{if(z.x>B.door)return;const yy=by-14-z.x*0.11,xx=STX+6+(Math.floor(z.x/20)%2)*10;
       if(yy<fy(5)-20)return;zombie(xx,yy,z.ph,z.t);R(xx,yy-3-(z.t==="boss"?8:0),6*Math.max(0,z.hp/z.max),1,"#d2402f")});

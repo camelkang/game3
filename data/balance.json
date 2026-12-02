@@ -27,7 +27,7 @@
   ],
   "jobs": {
     "cook": {"name": "요리사", "resource": "food", "desc": "식량 매장 보너스 2배"},
-    "mech": {"name": "정비공", "resource": "scrap", "desc": "고철 매장 보너스 2배, 바리케이드 수리 +20%"},
+    "mech": {"name": "정비공", "resource": "scrap", "desc": "고철 매장 보너스 2배, 수리 담당일 때 수리 2배"},
     "medic": {"name": "의무병", "resource": "meds", "desc": "약품 매장 보너스 2배, 원정 부상 확률 절반"},
     "gunner": {"name": "사수", "resource": "", "desc": "사수로 배치하면 화력 2배"}
   },
@@ -67,6 +67,8 @@
   "barricade_cost_base": 20,
   "barricade_cost_growth": 1.32,
   "barricade_repair_ratio_per_sec": 0.08,
+  "repair_crew_wave_ratio": 0.015,
+  "repair_crew_idle_bonus": 0.25,
   "shooter_dps": 3,
   "gun_level_growth": 1.18,
   "gun_cost_base": 25,

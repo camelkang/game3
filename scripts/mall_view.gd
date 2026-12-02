@@ -146,8 +146,16 @@ func _draw() -> void:
 		if gs.shutter_left > 0.0:
 			for i in 5:
 				_r(STAIR_X + 1, by - 12 + i * 3, 26, 2, Color("#9aa0a8"))
-		for i in min(gs.shooters().size(), 10):
-			_person(STAIR_X + 4 + (i % 5) * 5, by + 6 + int(i / 5.0) * 2, COLOR_SHOOTER)
+		var gunners: Array = gs.shooters()
+		for i in min(gunners.size(), 8):
+			_person(STAIR_X + 3 + (i % 4) * 4, by + 6 + int(i / 4.0) * 2, COLOR_SHOOTER)
+		# 수리 담당은 바리케이드 오른쪽에 파란 옷으로
+		var crew: Array = gs.at("repair")
+		for i in min(crew.size(), 4):
+			var rx := STAIR_X + 20 + (i % 2) * 4
+			_person(rx, by + 6 + int(i / 2.0) * 3, Color("#5a8fc0") if crew[i]["job"] == "mech" else Color("#7aa0c0"))
+			if gs.wave_active and sin(_t * 10.0 + i) > 0.7:
+				_r(rx, by + 3, 3, 1, Color("#e0e0e0"))
 		var door := gs.c("door_distance")
 		for z in gs.zombies:
 			var zx := float(z["x"])

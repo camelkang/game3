@@ -31,7 +31,7 @@ var cfg: Dictionary = {}
 var res: Dictionary = {}
 var shop_levels: Dictionary = {}   # id -> 레벨, 0이면 닫힘
 ## 생존자 목록. {"id", "name", "job", "trait", "at", "hurt"}
-## at: "idle"(대기), "roof"(사수), 매장 id, "exp"(원정 중)
+## at: "idle"(대기), "roof"(사수), "repair"(바리케이드 수리), 매장 id, "exp"(원정 중)
 var people: Array = []
 var next_person_id: int = 1
 var recruits: int = 0
@@ -329,13 +329,22 @@ func handy_mult() -> float:
 	return 1.0 - 0.03 * min(5, n)
 
 
-## 매장에서 일하는 정비공 1명당 바리케이드 수리 +20%, 최대 3명
+## 수리 담당 인원. 정비공은 2명 몫
+func repair_power() -> float:
+	var n := 0.0
+	for p in at("repair"):
+		n += 2.0 if p["job"] == "mech" else 1.0
+	return n
+
+
+## 쉬는 시간 수리 속도 배수
 func repair_mult() -> float:
-	var n := 0
-	for p in people:
-		if p["job"] == "mech" and able(p) and p["at"] != "idle" and p["at"] != "roof":
-			n += 1
-	return 1.0 + 0.2 * min(3, n)
+	return 1.0 + c("repair_crew_idle_bonus") * repair_power()
+
+
+## 웨이브 중 초당 수리량
+func wave_repair() -> float:
+	return barricade_max_hp() * c("repair_crew_wave_ratio") * repair_power()
 
 
 func can_open_floor(id: String) -> bool:
@@ -346,9 +355,19 @@ func open_cost(id: String) -> float:
 	return float(shop_cfg(id)["open_cost"])
 
 
-func upgrade_cost(id: String) -> float:
+## 강화 n번을 한 번에 살 때의 비용 합계 (1배, 10배, 100배 강화)
+func upgrade_cost(id: String, n: int = 1) -> float:
 	var lvl: int = shop_levels[id]
-	return c("upgrade_cost_base") * float(shop_cfg(id)["cost_mult"]) * pow(c("upgrade_cost_growth"), lvl - 1) * handy_mult()
+	var base := c("upgrade_cost_base") * float(shop_cfg(id)["cost_mult"]) * handy_mult()
+	return _sum_cost(base, c("upgrade_cost_growth"), lvl, n)
+
+
+## base × growth^(레벨-1) 을 지금 레벨부터 n번 더한다
+func _sum_cost(base: float, growth: float, lvl: int, n: int) -> float:
+	var total := 0.0
+	for k in n:
+		total += base * pow(growth, lvl + k - 1)
+	return total
 
 
 func recruit_cost() -> float:
@@ -359,12 +378,12 @@ func barricade_max_hp() -> float:
 	return c("barricade_hp_base") * pow(c("barricade_hp_per_level"), barricade_level - 1) * (1.2 if cleared(2) else 1.0)
 
 
-func barricade_cost() -> float:
-	return c("barricade_cost_base") * pow(c("barricade_cost_growth"), barricade_level - 1) * handy_mult()
+func barricade_cost(n: int = 1) -> float:
+	return _sum_cost(c("barricade_cost_base") * handy_mult(), c("barricade_cost_growth"), barricade_level, n)
 
 
-func gun_cost() -> float:
-	return c("gun_cost_base") * pow(c("gun_cost_growth"), gun_level - 1) * handy_mult()
+func gun_cost(n: int = 1) -> float:
+	return _sum_cost(c("gun_cost_base") * handy_mult(), c("gun_cost_growth"), gun_level, n)
 
 
 func per_shooter_dps() -> float:
@@ -414,8 +433,18 @@ func hope_on_escape() -> int:
 	return int(floor(waves_cleared / 10.0))
 
 
-func hope_cost(h: Dictionary) -> int:
-	return int(ceil(float(h["cost"]) * pow(float(h["grow"]), hope_level(h["id"]))))
+## 최대 레벨이 있으면 남은 만큼만 산다
+func hope_count(h: Dictionary, n: int = 1) -> int:
+	if int(h["max"]) > 0:
+		return clampi(int(h["max"]) - hope_level(h["id"]), 0, n)
+	return n
+
+
+func hope_cost(h: Dictionary, n: int = 1) -> int:
+	var total := 0
+	for k in hope_count(h, n):
+		total += int(ceil(float(h["cost"]) * pow(float(h["grow"]), hope_level(h["id"]) + k)))
+	return total
 
 
 func hope_maxed(h: Dictionary) -> bool:
@@ -472,12 +501,12 @@ func open_shop(id: String) -> bool:
 	return true
 
 
-func upgrade_shop(id: String) -> bool:
-	var cost := upgrade_cost(id)
+func upgrade_shop(id: String, n: int = 1) -> bool:
+	var cost := upgrade_cost(id, n)
 	if shop_levels[id] <= 0 or res["scrap"] < cost:
 		return false
 	res["scrap"] -= cost
-	shop_levels[id] += 1
+	shop_levels[id] += n
 	return true
 
 
@@ -494,35 +523,35 @@ func recruit() -> Dictionary:
 	return p
 
 
-## where: "idle", "roof", 매장 id. 겁쟁이는 사수가 될 수 없다.
+## where: "idle", "roof", "repair", 매장 id. 겁쟁이는 사수가 될 수 없다.
 func assign(pid: int, where: String) -> bool:
 	var p := person(pid)
 	if p.is_empty() or p["at"] == "exp":
 		return false
 	if where == "roof" and p["trait"] == "coward":
 		return false
-	if where != "idle" and where != "roof" and int(shop_levels.get(where, 0)) <= 0:
+	if where != "idle" and where != "roof" and where != "repair" and int(shop_levels.get(where, 0)) <= 0:
 		return false
 	p["at"] = where
 	return true
 
 
-func upgrade_barricade() -> bool:
-	var cost := barricade_cost()
+func upgrade_barricade(n: int = 1) -> bool:
+	var cost := barricade_cost(n)
 	if res["scrap"] < cost:
 		return false
 	res["scrap"] -= cost
-	barricade_level += 1
+	barricade_level += n
 	barricade_hp = barricade_max_hp()
 	return true
 
 
-func upgrade_gun() -> bool:
-	var cost := gun_cost()
+func upgrade_gun(n: int = 1) -> bool:
+	var cost := gun_cost(n)
 	if res["meds"] < cost:
 		return false
 	res["meds"] -= cost
-	gun_level += 1
+	gun_level += n
 	return true
 
 
@@ -578,14 +607,15 @@ func use_shutter() -> bool:
 	return true
 
 
-func buy_hope(id: String) -> bool:
+func buy_hope(id: String, n: int = 1) -> bool:
 	for h in hope_shop():
 		if h["id"] == id:
-			var cost := hope_cost(h)
-			if hope_maxed(h) or hope_points < cost:
+			var k := hope_count(h, n)
+			var cost := hope_cost(h, n)
+			if k <= 0 or hope_points < cost:
 				return false
 			hope_points -= cost
-			hope_levels[id] = hope_level(id) + 1
+			hope_levels[id] = hope_level(id) + k
 			return true
 	return false
 
@@ -740,6 +770,7 @@ func _tick_wave(delta: float) -> void:
 
 	if not zombies.is_empty() and float(_front()["x"]) <= c("door_distance"):
 		_damage_front(shooter_dps() * delta * speed_mult)
+	barricade_hp = min(barricade_max_hp(), barricade_hp + wave_repair() * delta * speed_mult)
 
 	if barricade_hp <= 0.0:
 		_end_wave(false)
@@ -862,7 +893,8 @@ func _quick_wave_win() -> bool:
 	var kill := total / dps
 	if kill <= travel:
 		return true
-	return (kill - travel) * dmg * zombie_dps() * 0.5 < barricade_max_hp()
+	var leak: float = max(0.0, dmg * zombie_dps() * 0.5 - wave_repair())
+	return (kill - travel) * leak < barricade_max_hp()
 
 
 func _simulate_offline(seconds: float) -> Dictionary:

@@ -21,6 +21,7 @@ var _toast_left: float = 0.0
 var _tab: String = "shops"
 var _updaters: Array[Callable] = []
 var _fire_btn: Button
+var _bulk: int = 1                 # 강화 배수: 1, 10, 100
 var _shutter_btn: Button
 
 
@@ -132,6 +133,8 @@ func _rebuild() -> void:
 	for child in _panel.get_children():
 		child.queue_free()
 	_updaters.clear()
+	if _tab in ["shops", "defense", "hope"]:
+		_bulk_bar()
 	match _tab:
 		"shops":
 			_build_shops()
@@ -177,14 +180,14 @@ func _shop_row(s: Dictionary) -> void:
 			func() -> String: return "%s Lv.%d\n%s %s/초 · 일꾼 %d명" % [
 				shop_name, GameState.shop_levels[id], res_name,
 				GameState.fmt_rate(GameState.shop_rate(id)), GameState.workers_at(id)],
-			func() -> String: return "강화\n고철 %s" % GameState.fmt(GameState.upgrade_cost(id)),
-			func() -> bool: return GameState.res["scrap"] >= GameState.upgrade_cost(id),
-			func() -> void: GameState.upgrade_shop(id)
+			func() -> String: return _up_label(GameState.upgrade_cost(id, _bulk), "고철", _bulk),
+			func() -> bool: return GameState.res["scrap"] >= GameState.upgrade_cost(id, _bulk),
+			func() -> void: GameState.upgrade_shop(id, _bulk)
 		)
 
 
 func _build_survivors() -> void:
-	_info(func() -> String: return "생존자 %d명 · 대기 %d명 · 사수 %d명\n직업이 맞는 매장에 두면 보너스 2배, 사수 직업은 옥상에서 화력 2배" % [
+	_info(func() -> String: return "생존자 %d명 · 대기 %d명 · 사수 %d명\n사수, 바리케이드 수리, 매장 일꾼으로 나눠 배치해요. 직업이 맞는 매장에 두면 보너스 2배" % [
 		GameState.people.size(), GameState.idle_count(), GameState.shooters().size()])
 	_row(
 		func() -> String: return "생존자 모집\n직업과 특성은 무작위",
@@ -192,14 +195,39 @@ func _build_survivors() -> void:
 		func() -> bool: return GameState.res["food"] >= GameState.recruit_cost(),
 		_on_recruit
 	)
-	var list: Array = GameState.people.duplicate()
-	list.sort_custom(_idle_first)
+	# 위치별로 나눠 보여준다
+	_person_group("대기", GameState.at("idle"), Callable())
+	_person_group("사수 · 옥상", GameState.shooters(), _shooter_note)
+	_person_group("바리케이드 수리", GameState.at("repair"), _repair_note)
+	for s in GameState.shops():
+		if GameState.shop_levels[s["id"]] > 0:
+			var list := GameState.at(s["id"])
+			if not list.is_empty():
+				_person_group("매장 · " + str(s["name"]), list, Callable())
+	var away: Array = []
+	for p in GameState.people:
+		if not GameState.able(p):
+			away.append(p)
+	_person_group("원정 · 부상", away, Callable())
+
+
+func _person_group(title: String, list: Array, note: Callable) -> void:
+	if list.is_empty() and not note.is_valid():
+		return
+	_heading("%s %d명" % [title, list.size()])
+	if note.is_valid():
+		_info(note)
 	for p in list:
 		_person_row(p)
 
 
-func _idle_first(a: Dictionary, b: Dictionary) -> bool:
-	return a["at"] == "idle" and b["at"] != "idle"
+func _shooter_note() -> String:
+	return "총 화력 초당 %s · 사수 직업 2배, 명사수 1.5배" % GameState.fmt_rate(GameState.shooter_dps())
+
+
+func _repair_note() -> String:
+	return "웨이브 중 초당 %s 수리 · 쉬는 시간 수리 속도 +%d%%\n정비공은 2명 몫" % [
+		GameState.fmt_rate(GameState.wave_repair()), int(round((GameState.repair_mult() - 1.0) * 100))]
 
 
 func _on_recruit() -> void:
@@ -210,18 +238,19 @@ func _on_recruit() -> void:
 
 func _build_defense() -> void:
 	_row(
-		func() -> String: return "바리케이드 Lv.%d\n내구도 %s / %s" % [
-			GameState.barricade_level, GameState.fmt(max(0.0, GameState.barricade_hp)), GameState.fmt(GameState.barricade_max_hp())],
-		func() -> String: return "강화\n고철 %s" % GameState.fmt(GameState.barricade_cost()),
-		func() -> bool: return GameState.res["scrap"] >= GameState.barricade_cost(),
-		func() -> void: GameState.upgrade_barricade()
+		func() -> String: return "바리케이드 Lv.%d\n내구도 %s / %s · 수리 담당 %d명" % [
+			GameState.barricade_level, GameState.fmt(max(0.0, GameState.barricade_hp)), GameState.fmt(GameState.barricade_max_hp()),
+			GameState.at("repair").size()],
+		func() -> String: return _up_label(GameState.barricade_cost(_bulk), "고철", _bulk),
+		func() -> bool: return GameState.res["scrap"] >= GameState.barricade_cost(_bulk),
+		func() -> void: GameState.upgrade_barricade(_bulk)
 	)
 	_row(
 		func() -> String: return "사수 무기 Lv.%d\n사수 1명당 초당 %s" % [
 			GameState.gun_level, GameState.fmt_rate(GameState.per_shooter_dps())],
-		func() -> String: return "강화\n약품 %s" % GameState.fmt(GameState.gun_cost()),
-		func() -> bool: return GameState.res["meds"] >= GameState.gun_cost(),
-		func() -> void: GameState.upgrade_gun()
+		func() -> String: return _up_label(GameState.gun_cost(_bulk), "약품", _bulk),
+		func() -> bool: return GameState.res["meds"] >= GameState.gun_cost(_bulk),
+		func() -> void: GameState.upgrade_gun(_bulk)
 	)
 	_info(func() -> String: return "총 화력 초당 %s · 탭 한 번에 %s\n10웨이브마다 중간 보스, 100번째 웨이브는 층 보스\n뚫리면 자원 %d%%를 잃고 한 웨이브 후퇴" % [
 		GameState.fmt_rate(GameState.shooter_dps()), GameState.fmt_rate(GameState.tap_damage()),
@@ -296,6 +325,13 @@ func _hope_title(item: Dictionary) -> String:
 	return "%s Lv.%d%s\n%s" % [item["name"], GameState.hope_level(item["id"]), max_text, item["desc"]]
 
 
+func _hope_button(item: Dictionary) -> String:
+	var k := GameState.hope_count(item, _bulk)
+	if k <= 0:
+		return "최대"
+	return "구매%s\n희망 %s" % [" ×%d" % k if k > 1 else "", GameState.fmt(GameState.hope_cost(item, _bulk))]
+
+
 func _build_hope() -> void:
 	_info(func() -> String: return "희망 포인트 %d점 · 탈출 %d회\n탈출할 때 웨이브 10개당 1점을 받아요." % [GameState.hope_points, GameState.runs])
 	for h in GameState.hope_shop():
@@ -303,9 +339,9 @@ func _build_hope() -> void:
 		var id: String = item["id"]
 		_row(
 			_hope_title.bind(item),
-			func() -> String: return "최대" if GameState.hope_maxed(item) else "구매\n희망 %d" % GameState.hope_cost(item),
-			func() -> bool: return not GameState.hope_maxed(item) and GameState.hope_points >= GameState.hope_cost(item),
-			func() -> void: GameState.buy_hope(id)
+			_hope_button.bind(item),
+			func() -> bool: return GameState.hope_count(item, _bulk) > 0 and GameState.hope_points >= GameState.hope_cost(item, _bulk),
+			func() -> void: GameState.buy_hope(id, _bulk)
 		)
 
 
@@ -337,7 +373,7 @@ func _person_row(p: Dictionary) -> void:
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var pick := OptionButton.new()
 	pick.custom_minimum_size = Vector2(150, 56)
-	var spots: Array = [["idle", "대기"], ["roof", "사수"]]
+	var spots: Array = [["idle", "대기"], ["roof", "사수"], ["repair", "수리"]]
 	for s in GameState.shops():
 		if GameState.shop_levels[s["id"]] > 0:
 			spots.append([s["id"], s["name"]])
@@ -362,7 +398,35 @@ func _person_row(p: Dictionary) -> void:
 
 
 func _on_pick(index: int, pick: OptionButton, pid: int) -> void:
-	GameState.assign(pid, pick.get_item_metadata(index))
+	if GameState.assign(pid, pick.get_item_metadata(index)):
+		_rebuild.call_deferred()
+
+
+## 강화 배수 고르기 (1배, 10배, 100배). 매장, 방어, 희망 탭 위에 붙는다.
+func _bulk_bar() -> void:
+	var h := HBoxContainer.new()
+	var lbl := Label.new()
+	lbl.text = "강화 배수"
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(lbl)
+	for n in [1, 10, 100]:
+		var b := Button.new()
+		b.text = "×%d" % n
+		b.toggle_mode = true
+		b.button_pressed = n == _bulk
+		b.custom_minimum_size = Vector2(72, 48)
+		b.pressed.connect(_set_bulk.bind(n))
+		h.add_child(b)
+	_panel.add_child(h)
+
+
+func _set_bulk(n: int) -> void:
+	_bulk = n
+	_rebuild()
+
+
+func _up_label(cost: float, unit: String, n: int) -> String:
+	return "강화%s\n%s %s" % [" ×%d" % n if n > 1 else "", unit, GameState.fmt(cost)]
 
 
 func _skill_button(parent: Control, on_press: Callable) -> Button:
