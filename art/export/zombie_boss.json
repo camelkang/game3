@@ -20,7 +20,7 @@
     "w": 16,
     "h": 24
    },
-   "duration": 160
+   "duration": 170
   },
   {
    "filename": "zombie_boss 1.aseprite",
@@ -42,7 +42,7 @@
     "w": 16,
     "h": 24
    },
-   "duration": 160
+   "duration": 170
   },
   {
    "filename": "zombie_boss 2.aseprite",
@@ -64,7 +64,7 @@
     "w": 16,
     "h": 24
    },
-   "duration": 160
+   "duration": 170
   },
   {
    "filename": "zombie_boss 3.aseprite",
@@ -86,7 +86,7 @@
     "w": 16,
     "h": 24
    },
-   "duration": 160
+   "duration": 170
   },
   {
    "filename": "zombie_boss 4.aseprite",
@@ -108,7 +108,7 @@
     "w": 16,
     "h": 24
    },
-   "duration": 200
+   "duration": 220
   },
   {
    "filename": "zombie_boss 5.aseprite",
@@ -130,7 +130,7 @@
     "w": 16,
     "h": 24
    },
-   "duration": 200
+   "duration": 160
   }
  ],
  "meta": {

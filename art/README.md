@@ -8,9 +8,9 @@
 | --- | --- |
 | `src/` | Aseprite 작업 파일(`.aseprite`). 크기, 프레임 수, 애니메이션 태그가 미리 잡혀 있어요. 열어서 그 위에 그리면 됩니다 |
 | `export/` | 게임이 읽는 파일. 작업 파일 하나당 `PNG` 한 장과 `JSON` 하나 |
-| `palette/deadmall.gpl` | 게임 팔레트 40색. Aseprite 팔레트 메뉴 > Load Palette 로 불러옵니다 |
+| `palette/deadmall.gpl` | 게임 팔레트 80색. Aseprite 팔레트 메뉴 > Load Palette 로 불러옵니다 |
 
-지금 들어 있는 그림은 모두 임시 그림입니다. 파일을 하나씩 직접 그린 그림으로 바꾸면, 게임은 바뀐 파일만 새 그림으로 보여주고 나머지는 계속 임시 그림을 씁니다.
+지금 들어 있는 그림은 1차 도트 그림입니다. `tools/draw_art.py` 에 픽셀을 글자 지도로 적어 만들었고, 같은 내용이 `src/` 의 Aseprite 파일에도 들어 있어요. Aseprite에서 고쳐 내보내면 게임이 바로 그 그림을 씁니다. Aseprite에서 고친 뒤에는 `draw_art.py` 를 다시 돌리지 마세요 (덮어씀).
 
 ## 그린 다음 내보내기
 

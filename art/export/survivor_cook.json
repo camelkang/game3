@@ -20,7 +20,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 400
+   "duration": 450
   },
   {
    "filename": "survivor_cook 1.aseprite",
@@ -42,7 +42,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 400
+   "duration": 450
   },
   {
    "filename": "survivor_cook 2.aseprite",
@@ -64,7 +64,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 150
+   "duration": 160
   },
   {
    "filename": "survivor_cook 3.aseprite",
@@ -86,7 +86,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 150
+   "duration": 160
   },
   {
    "filename": "survivor_cook 4.aseprite",
@@ -108,7 +108,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 150
+   "duration": 160
   },
   {
    "filename": "survivor_cook 5.aseprite",
@@ -130,7 +130,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 150
+   "duration": 160
   },
   {
    "filename": "survivor_cook 6.aseprite",
@@ -152,7 +152,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 120
+   "duration": 140
   },
   {
    "filename": "survivor_cook 7.aseprite",
@@ -174,7 +174,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 120
+   "duration": 70
   },
   {
    "filename": "survivor_cook 8.aseprite",
@@ -196,7 +196,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 200
+   "duration": 260
   },
   {
    "filename": "survivor_cook 9.aseprite",
@@ -218,7 +218,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 200
+   "duration": 140
   }
  ],
  "meta": {

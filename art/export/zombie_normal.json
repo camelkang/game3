@@ -20,7 +20,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 160
+   "duration": 170
   },
   {
    "filename": "zombie_normal 1.aseprite",
@@ -42,7 +42,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 160
+   "duration": 170
   },
   {
    "filename": "zombie_normal 2.aseprite",
@@ -64,7 +64,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 160
+   "duration": 170
   },
   {
    "filename": "zombie_normal 3.aseprite",
@@ -86,7 +86,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 160
+   "duration": 170
   },
   {
    "filename": "zombie_normal 4.aseprite",
@@ -108,7 +108,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 200
+   "duration": 220
   },
   {
    "filename": "zombie_normal 5.aseprite",
@@ -130,7 +130,7 @@
     "w": 8,
     "h": 16
    },
-   "duration": 200
+   "duration": 160
   }
  ],
  "meta": {
