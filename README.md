@@ -6,7 +6,7 @@
 
 ## 지금 상태: 2단계 프로토타입 (층 공략 구조 + 플레이 깊이)
 
-그림은 모두 임시 사각형입니다. 기획서의 "플레이 깊이 더하기", "층 공략 구조", "장기 진행"을 넣은 버전이에요.
+그림은 `art/` 폴더의 임시 도트입니다. 직접 그린 Aseprite 그림으로 바꾸는 방법은 [art/README.md](art/README.md)에 있어요. 기획서의 "플레이 깊이 더하기", "층 공략 구조", "장기 진행"을 넣은 버전이에요.
 
 - 1층에서 시작해 층마다 웨이브 100개를 막으면 위층으로 올라감. 좀비는 위층 계단에서 내려옴
 - 10웨이브마다 중간 보스, 100번째 웨이브는 층 보스. 웨이브 간격 25초, 뚫리면 자원 10% 손실과 한 웨이브 후퇴
@@ -40,13 +40,17 @@
 | `data/balance.json` | 모든 밸런스 수치. 숫자 조정은 이 파일만 고치면 됩니다 |
 | `scripts/game_state.gd` | 게임 상태, 계산, 웨이브, 저장 (자동 로드 `GameState`) |
 | `scripts/main.gd` | 메인 화면 UI와 탭 |
-| `scripts/mall_view.gd` | 몰 단면도 그리기. 나중에 Aseprite 스프라이트로 교체 |
+| `scripts/mall_view.gd` | 몰 단면도 그리기. `art/export` 의 스프라이트가 있으면 그것으로, 없으면 사각형으로 그림 |
+| `scripts/ase_sheet.gd` | Aseprite 스프라이트 시트(PNG + JSON) 읽기 |
+| `art/` | 도트 작업 파일, 내보낸 시트, 팔레트, 작업 안내 |
+| `tools/make_placeholders.py` | 임시 도트 만들기 |
 | `scenes/main.tscn` | 시작 씬 |
 
 ## 다음 할 일
 
 - 한글 도트 폰트 넣기 (예: 갈무리 폰트, OFL 라이선스). 지금은 기기의 기본 폰트를 씁니다.
-- Aseprite 연동: [Aseprite Wizard](https://github.com/viniciusgerevini/godot-aseprite-wizard) 플러그인으로 `.aseprite` 파일을 바로 가져오기. 태그 이름은 `idle`, `walk`, `work`, `attack`, `hit`, `die`.
+- 임시 도트를 직접 그린 그림으로 바꾸기 ([art/README.md](art/README.md)의 에셋 목록 30개)
+- 안드로이드로 내보낼 때 내보내기 설정의 "리소스 외 파일 포함"에 `*.json` 을 넣기 (밸런스 파일과 스프라이트 JSON)
 - 밸런스 조정 후 3단계(아트, 광고, 저장 보강)로 넘어가기
 
 ## 웹 미리보기

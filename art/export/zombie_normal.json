@@ -1,0 +1,171 @@
+{
+ "frames": [
+  {
+   "filename": "zombie_normal 0.aseprite",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 8,
+    "h": 16
+   },
+   "duration": 160
+  },
+  {
+   "filename": "zombie_normal 1.aseprite",
+   "frame": {
+    "x": 8,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 8,
+    "h": 16
+   },
+   "duration": 160
+  },
+  {
+   "filename": "zombie_normal 2.aseprite",
+   "frame": {
+    "x": 16,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 8,
+    "h": 16
+   },
+   "duration": 160
+  },
+  {
+   "filename": "zombie_normal 3.aseprite",
+   "frame": {
+    "x": 24,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 8,
+    "h": 16
+   },
+   "duration": 160
+  },
+  {
+   "filename": "zombie_normal 4.aseprite",
+   "frame": {
+    "x": 32,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 8,
+    "h": 16
+   },
+   "duration": 200
+  },
+  {
+   "filename": "zombie_normal 5.aseprite",
+   "frame": {
+    "x": 40,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 8,
+    "h": 16
+   },
+   "duration": 200
+  }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.3",
+  "image": "zombie_normal.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 48,
+   "h": 16
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "walk",
+    "from": 0,
+    "to": 3,
+    "direction": "forward",
+    "color": "#000000ff"
+   },
+   {
+    "name": "attack",
+    "from": 4,
+    "to": 5,
+    "direction": "forward",
+    "color": "#000000ff"
+   }
+  ],
+  "layers": [
+   {
+    "name": "그림",
+    "opacity": 255,
+    "blendMode": "normal"
+   }
+  ],
+  "slices": []
+ }
+}

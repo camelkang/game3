@@ -1,0 +1,76 @@
+{
+ "frames": [
+  {
+   "filename": "shop_electro 0.aseprite",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 74,
+    "h": 32
+   },
+   "duration": 600
+  },
+  {
+   "filename": "shop_electro 1.aseprite",
+   "frame": {
+    "x": 74,
+    "y": 0,
+    "w": 74,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 74,
+    "h": 32
+   },
+   "duration": 600
+  }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.3",
+  "image": "shop_electro.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 148,
+   "h": 32
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "open",
+    "from": 0,
+    "to": 1,
+    "direction": "forward",
+    "color": "#000000ff"
+   }
+  ],
+  "layers": [
+   {
+    "name": "그림",
+    "opacity": 255,
+    "blendMode": "normal"
+   }
+  ],
+  "slices": []
+ }
+}

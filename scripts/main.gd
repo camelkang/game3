@@ -21,7 +21,8 @@ var _toast_left: float = 0.0
 var _tab: String = "shops"
 var _updaters: Array[Callable] = []
 var _fire_btn: Button
-var _bulk: int = 1                 # 강화 배수: 1, 10, 100
+var _bulk: int = 1
+var _mall: Control                 # 강화 배수: 1, 10, 100
 var _shutter_btn: Button
 
 
@@ -46,9 +47,9 @@ func _ready() -> void:
 	_wave_label = Label.new()
 	top.add_child(_wave_label)
 
-	var mall := MallView.new()
-	mall.custom_minimum_size = Vector2(540, 480)
-	root.add_child(mall)
+	_mall = MallView.new()
+	_mall.custom_minimum_size = Vector2(540, 480)
+	root.add_child(_mall)
 
 	var skills := HBoxContainer.new()
 	root.add_child(skills)
@@ -447,6 +448,7 @@ func _update_skill(b: Button, label: String, unlocked: bool, cooldown: float) ->
 
 func _on_fire() -> void:
 	if GameState.use_fire():
+		_mall.set("fire_left", 0.6)
 		_show_toast("화염병 투척!")
 
 

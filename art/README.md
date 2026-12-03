@@ -1,0 +1,86 @@
+# 도트 작업 안내
+
+게임 화면은 270×240 도트 화면을 2배로 키워서 보여줍니다 (휴대폰에서는 4배 이상). 모든 그림은 이 270×240 기준 픽셀로 그립니다.
+
+## 폴더
+
+| 폴더 | 내용 |
+| --- | --- |
+| `src/` | Aseprite 작업 파일(`.aseprite`). 크기, 프레임 수, 애니메이션 태그가 미리 잡혀 있어요. 열어서 그 위에 그리면 됩니다 |
+| `export/` | 게임이 읽는 파일. 작업 파일 하나당 `PNG` 한 장과 `JSON` 하나 |
+| `palette/deadmall.gpl` | 게임 팔레트 40색. Aseprite 팔레트 메뉴 > Load Palette 로 불러옵니다 |
+
+지금 들어 있는 그림은 모두 임시 그림입니다. 파일을 하나씩 직접 그린 그림으로 바꾸면, 게임은 바뀐 파일만 새 그림으로 보여주고 나머지는 계속 임시 그림을 씁니다.
+
+## 그린 다음 내보내기
+
+Aseprite에서 **File > Export Sprite Sheet** 를 열고 아래처럼 맞춥니다. 한 번 맞춰 두면 Aseprite가 파일마다 기억합니다.
+
+- Layout: **Sheet Type = Horizontal Strip**
+- Output: **Output File** 체크, `art/export/<파일 이름>.png`
+- Output: **JSON Data** 체크, `art/export/<파일 이름>.json`, 형식 **Array**, **Tags** 체크
+- 파일 이름은 작업 파일과 같게 (예: `survivor_cook.aseprite` → `survivor_cook.png`, `survivor_cook.json`)
+
+여러 파일을 한 번에 내보내려면 `art/export_all.sh` (맥) 또는 `art/export_all.bat` (윈도우)를 실행하세요. Aseprite가 설치된 경로가 다르면 스크립트 맨 위의 경로만 고치면 됩니다.
+
+Godot 프로젝트를 열면 바뀐 PNG를 자동으로 다시 가져옵니다. 별도 플러그인은 필요 없어요.
+
+## 규칙
+
+- 프레임 크기와 태그 이름은 아래 표와 같게 유지합니다. 크기를 바꾸면 화면 배치가 어긋나요.
+- 배경은 투명. 캐릭터 발끝은 프레임 맨 아래 줄에 닿게 그립니다.
+- 프레임 시간(ms)은 Aseprite에서 자유롭게 바꿔도 게임에 그대로 반영됩니다.
+- 표현 수위는 13세 이용가: 피는 작은 빨간 점 정도, 신체 훼손 없음.
+- 실존 브랜드, 로고, 영화 속 인물이나 장면은 그리지 않습니다.
+
+## 에셋 목록 (1차, 30개)
+
+### 생존자 (8×16, 직업별 4개)
+
+| 파일 | 태그 (프레임 수) | 쓰이는 곳 |
+| --- | --- | --- |
+| `survivor_cook` | idle (2), work (4), shoot (2), repair (2) | 요리사. 흰 앞치마 |
+| `survivor_mech` | 〃 | 정비공. 파란 작업복 |
+| `survivor_medic` | 〃 | 의무병. 청록 옷 |
+| `survivor_gunner` | 〃 | 사수. 주황 조끼 |
+
+idle은 대기, work는 매장에서 일하기, shoot는 옥상 사격, repair는 바리케이드 수리입니다.
+
+### 좀비 (태그: walk (4), attack (2))
+
+| 파일 | 크기 | 특징 |
+| --- | --- | --- |
+| `zombie_normal` | 8×16 | 일반 |
+| `zombie_runner` | 8×16 | 러너. 마르고 빠른 느낌 |
+| `zombie_brute` | 12×20 | 덩치. 크고 느림 |
+| `zombie_screamer` | 8×16 | 비명꾼. 입을 크게 벌림 |
+| `zombie_boss` | 16×24 | 보스 |
+
+### 매장 (74×32)
+
+| 파일 | 태그 | 쓰이는 곳 |
+| --- | --- | --- |
+| `shop_mart`, `shop_hardware`, `shop_pharmacy`, `shop_clothing`, `shop_sports`, `shop_electro`, `shop_foodcourt`, `shop_cinema`, `shop_office`, `shop_security` | open (2) | 연 매장 내부. 위쪽 12줄은 게임이 매장 이름을 쓰는 자리라 어둡게 비워 둡니다 |
+| `shop_closed` | 없음 (1) | 아직 안 연 매장. 내려간 셔터 |
+| `shop_occupied` | idle (2) | 좀비가 점령한 위층 매장 |
+
+### 배경과 효과
+
+| 파일 | 크기 | 태그 / 프레임 | 쓰이는 곳 |
+| --- | --- | --- | --- |
+| `mall_bg` | 270×240 | 1 | 밤하늘, 먼 건물, 몰 외벽, 왼쪽 계단실. 매장 칸 자리(x 104~260, 층 높이 36)는 벽색으로 둡니다 |
+| `barricade` | 24×10 | 4프레임: 멀쩡, 금 감, 부서짐, 무너짐 | 계단 입구 방어선. 내구도에 따라 프레임을 고릅니다 |
+| `shutter` | 26×14 | 1 | 셔터 스킬 |
+| `fx_fire` | 24×16 | burn (6) | 화염병 스킬 |
+| `heli` | 40×16 | fly (2) | 옥상 도달 후 헬기 |
+| `icon_food`, `icon_scrap`, `icon_meds`, `icon_hope` | 12×12 | 1 | 자원 아이콘 (화면 위쪽, 다음 작업에서 연결) |
+
+## 그리는 순서 추천
+
+1. `survivor_*` 4개와 `zombie_normal`: 화면에 가장 많이 보입니다.
+2. `mall_bg`, `shop_mart`, `shop_hardware`, `shop_closed`, `shop_occupied`, `barricade`: 첫 10분 동안 보이는 화면이 완성됩니다.
+3. 나머지 좀비, 2층 이상 매장, 효과, 아이콘.
+
+## 임시 그림 다시 만들기
+
+`python3 tools/make_placeholders.py` 를 실행하면 빠진 파일의 임시 그림을 다시 만듭니다. 직접 그린 파일(내보낸 PNG가 임시 그림과 다른 파일)은 건드리지 않아요. 모두 처음 상태로 되돌리려면 `--force` 를 붙입니다.
