@@ -14,7 +14,7 @@ const FEET_Y := 86.0           # 사람 발끝 (가운데 줄)
 const SHOP_Y := 30.0            # 매장 그림 윗줄
 const SHOP_XS := [30.0, 108.0]  # 매장 두 칸의 왼쪽 x
 const GUN_X := 172.0            # 사수 자리 시작
-const BAR_X := 228.0            # 바리케이드 왼쪽 x
+const BAR_X := 224.0            # 바리케이드 왼쪽 x (그림 32×22)
 const PATH_X := 256.0           # 좀비 길 시작 (문 앞)
 const PATH_SCALE := 0.38        # 게임 거리 1 = 세계 0.38픽셀 (문까지 300 -> 114픽셀)
 const ESC_X := 372.0            # 에스컬레이터
@@ -261,12 +261,14 @@ func _draw_corridor(font: Font) -> void:
 	# 바리케이드: 내구도에 따라 0 멀쩡, 1 금 감, 2 부서짐, 3 무너짐
 	var ratio: float = clamp(gs.barricade_hp / gs.barricade_max_hp(), 0.0, 1.0)
 	var bar_frame := 0 if ratio > 0.66 else (1 if ratio > 0.33 else (2 if ratio > 0.0 else 3))
-	var bar_y := FEET_Y - 10
+	var bar_sheet := AseSheet.get_sheet("barricade")
+	var bar_size := bar_sheet.frame_size if bar_sheet else Vector2(24, 10)
+	var bar_y := FEET_Y + 1.0 - bar_size.y
 	if not _sprite_frame("barricade", Vector2(BAR_X, bar_y), bar_frame):
 		_r(BAR_X, bar_y + 4, 24, 6, Color(0.6, 0.48, 0.29))
-	_r(BAR_X, bar_y - 4, 24, 2, Color("#1a1820"))
-	_r(BAR_X, bar_y - 4, 24 * ratio, 2, COLOR_LAMP if ratio > 0.35 else COLOR_BLOOD)
-	if gs.shutter_left > 0.0 and not _sprite_frame("shutter", Vector2(BAR_X - 1, FEET_Y - 14), 0):
+	_r(BAR_X + 2, bar_y - 4, bar_size.x - 4, 2, Color("#1a1820"))
+	_r(BAR_X + 2, bar_y - 4, (bar_size.x - 4) * ratio, 2, COLOR_LAMP if ratio > 0.35 else COLOR_BLOOD)
+	if gs.shutter_left > 0.0 and not _sprite_frame("shutter", Vector2(BAR_X + 3, FEET_Y - 14), 0):
 		for i in 5:
 			_r(BAR_X - 1, FEET_Y - 14 + i * 3, 26, 2, Color("#9aa0a8"))
 

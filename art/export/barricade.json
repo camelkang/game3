@@ -5,86 +5,86 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 24,
-    "h": 10
+    "w": 32,
+    "h": 22
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 24,
-    "h": 10
+    "w": 32,
+    "h": 22
    },
    "sourceSize": {
-    "w": 24,
-    "h": 10
+    "w": 32,
+    "h": 22
    },
    "duration": 100
   },
   {
    "filename": "barricade 1.aseprite",
    "frame": {
-    "x": 24,
+    "x": 32,
     "y": 0,
-    "w": 24,
-    "h": 10
+    "w": 32,
+    "h": 22
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 24,
-    "h": 10
+    "w": 32,
+    "h": 22
    },
    "sourceSize": {
-    "w": 24,
-    "h": 10
+    "w": 32,
+    "h": 22
    },
    "duration": 100
   },
   {
    "filename": "barricade 2.aseprite",
    "frame": {
-    "x": 48,
+    "x": 64,
     "y": 0,
-    "w": 24,
-    "h": 10
+    "w": 32,
+    "h": 22
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 24,
-    "h": 10
+    "w": 32,
+    "h": 22
    },
    "sourceSize": {
-    "w": 24,
-    "h": 10
+    "w": 32,
+    "h": 22
    },
    "duration": 100
   },
   {
    "filename": "barricade 3.aseprite",
    "frame": {
-    "x": 72,
+    "x": 96,
     "y": 0,
-    "w": 24,
-    "h": 10
+    "w": 32,
+    "h": 22
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 24,
-    "h": 10
+    "w": 32,
+    "h": 22
    },
    "sourceSize": {
-    "w": 24,
-    "h": 10
+    "w": 32,
+    "h": 22
    },
    "duration": 100
   }
@@ -95,8 +95,8 @@
   "image": "barricade.png",
   "format": "RGBA8888",
   "size": {
-   "w": 96,
-   "h": 10
+   "w": 128,
+   "h": 22
   },
   "scale": "1",
   "frameTags": [],

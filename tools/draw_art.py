@@ -788,7 +788,7 @@ def make_shops():
 
 def make_misc():
     save("mall_bg", [(None, [mall_bg()], 100)])
-    save("barricade", [(None, [barricade(k) for k in range(4)], 100)])
+    # 바리케이드는 횡스크롤용으로 tools/draw_barricade.py 가 그린다 (32×22)
     save("shutter", [(None, [shutter_art()], 100)])
     save("fx_fire", [("burn", [fire(k) for k in range(6)], 70)])
     save("heli", [("fly", [heli(k) for k in range(2)], 60)])
