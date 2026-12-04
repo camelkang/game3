@@ -20,7 +20,7 @@
     "w": 74,
     "h": 32
    },
-   "duration": 1800
+   "duration": 500
   },
   {
    "filename": "shop_sports 1.aseprite",
@@ -42,7 +42,7 @@
     "w": 74,
     "h": 32
    },
-   "duration": 120
+   "duration": 500
   }
  ],
  "meta": {

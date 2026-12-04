@@ -5,7 +5,7 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "rotated": false,
@@ -13,21 +13,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "sourceSize": {
-    "w": 8,
+    "w": 16,
     "h": 16
    },
-   "duration": 450
+   "duration": 400
   },
   {
    "filename": "survivor_medic 1.aseprite",
    "frame": {
-    "x": 8,
+    "x": 16,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "rotated": false,
@@ -35,21 +35,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "sourceSize": {
-    "w": 8,
+    "w": 16,
     "h": 16
    },
-   "duration": 450
+   "duration": 400
   },
   {
    "filename": "survivor_medic 2.aseprite",
    "frame": {
-    "x": 16,
+    "x": 32,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "rotated": false,
@@ -57,11 +57,11 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "sourceSize": {
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "duration": 160
@@ -69,9 +69,9 @@
   {
    "filename": "survivor_medic 3.aseprite",
    "frame": {
-    "x": 24,
+    "x": 48,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "rotated": false,
@@ -79,11 +79,11 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "sourceSize": {
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "duration": 160
@@ -91,9 +91,9 @@
   {
    "filename": "survivor_medic 4.aseprite",
    "frame": {
-    "x": 32,
+    "x": 64,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "rotated": false,
@@ -101,11 +101,11 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "sourceSize": {
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "duration": 160
@@ -113,9 +113,9 @@
   {
    "filename": "survivor_medic 5.aseprite",
    "frame": {
-    "x": 40,
+    "x": 80,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "rotated": false,
@@ -123,11 +123,11 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "sourceSize": {
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "duration": 160
@@ -135,9 +135,9 @@
   {
    "filename": "survivor_medic 6.aseprite",
    "frame": {
-    "x": 48,
+    "x": 96,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "rotated": false,
@@ -145,21 +145,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "sourceSize": {
-    "w": 8,
+    "w": 16,
     "h": 16
    },
-   "duration": 140
+   "duration": 120
   },
   {
    "filename": "survivor_medic 7.aseprite",
    "frame": {
-    "x": 56,
+    "x": 112,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "rotated": false,
@@ -167,21 +167,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "sourceSize": {
-    "w": 8,
+    "w": 16,
     "h": 16
    },
-   "duration": 70
+   "duration": 120
   },
   {
    "filename": "survivor_medic 8.aseprite",
    "frame": {
-    "x": 64,
+    "x": 128,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "rotated": false,
@@ -189,21 +189,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "sourceSize": {
-    "w": 8,
+    "w": 16,
     "h": 16
    },
-   "duration": 260
+   "duration": 250
   },
   {
    "filename": "survivor_medic 9.aseprite",
    "frame": {
-    "x": 72,
+    "x": 144,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "rotated": false,
@@ -211,14 +211,14 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
+    "w": 16,
     "h": 16
    },
    "sourceSize": {
-    "w": 8,
+    "w": 16,
     "h": 16
    },
-   "duration": 140
+   "duration": 250
   }
  ],
  "meta": {
@@ -227,7 +227,7 @@
   "image": "survivor_medic.png",
   "format": "RGBA8888",
   "size": {
-   "w": 80,
+   "w": 160,
    "h": 16
   },
   "scale": "1",

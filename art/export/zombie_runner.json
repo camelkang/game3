@@ -5,132 +5,132 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
    "sourceSize": {
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
-   "duration": 100
+   "duration": 180
   },
   {
    "filename": "zombie_runner 1.aseprite",
    "frame": {
-    "x": 8,
+    "x": 20,
     "y": 0,
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
    "sourceSize": {
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
-   "duration": 100
+   "duration": 180
   },
   {
    "filename": "zombie_runner 2.aseprite",
    "frame": {
-    "x": 16,
+    "x": 40,
     "y": 0,
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
    "sourceSize": {
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
-   "duration": 100
+   "duration": 180
   },
   {
    "filename": "zombie_runner 3.aseprite",
    "frame": {
-    "x": 24,
+    "x": 60,
     "y": 0,
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
    "sourceSize": {
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
-   "duration": 100
+   "duration": 180
   },
   {
    "filename": "zombie_runner 4.aseprite",
    "frame": {
-    "x": 32,
+    "x": 80,
     "y": 0,
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
    "sourceSize": {
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
-   "duration": 220
+   "duration": 250
   },
   {
    "filename": "zombie_runner 5.aseprite",
    "frame": {
-    "x": 40,
+    "x": 100,
     "y": 0,
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
    "sourceSize": {
-    "w": 8,
-    "h": 16
+    "w": 20,
+    "h": 20
    },
-   "duration": 160
+   "duration": 250
   }
  ],
  "meta": {
@@ -139,8 +139,8 @@
   "image": "zombie_runner.png",
   "format": "RGBA8888",
   "size": {
-   "w": 48,
-   "h": 16
+   "w": 120,
+   "h": 20
   },
   "scale": "1",
   "frameTags": [

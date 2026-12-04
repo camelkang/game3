@@ -5,132 +5,132 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
    "sourceSize": {
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
-   "duration": 170
+   "duration": 180
   },
   {
    "filename": "zombie_brute 1.aseprite",
    "frame": {
-    "x": 12,
+    "x": 28,
     "y": 0,
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
    "sourceSize": {
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
-   "duration": 170
+   "duration": 180
   },
   {
    "filename": "zombie_brute 2.aseprite",
    "frame": {
-    "x": 24,
+    "x": 56,
     "y": 0,
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
    "sourceSize": {
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
-   "duration": 170
+   "duration": 180
   },
   {
    "filename": "zombie_brute 3.aseprite",
    "frame": {
-    "x": 36,
+    "x": 84,
     "y": 0,
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
    "sourceSize": {
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
-   "duration": 170
+   "duration": 180
   },
   {
    "filename": "zombie_brute 4.aseprite",
    "frame": {
-    "x": 48,
+    "x": 112,
     "y": 0,
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
    "sourceSize": {
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
-   "duration": 220
+   "duration": 250
   },
   {
    "filename": "zombie_brute 5.aseprite",
    "frame": {
-    "x": 60,
+    "x": 140,
     "y": 0,
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
    "sourceSize": {
-    "w": 12,
-    "h": 20
+    "w": 28,
+    "h": 24
    },
-   "duration": 160
+   "duration": 250
   }
  ],
  "meta": {
@@ -139,8 +139,8 @@
   "image": "zombie_brute.png",
   "format": "RGBA8888",
   "size": {
-   "w": 72,
-   "h": 20
+   "w": 168,
+   "h": 24
   },
   "scale": "1",
   "frameTags": [

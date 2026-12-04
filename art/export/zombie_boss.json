@@ -5,132 +5,132 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
    "sourceSize": {
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
-   "duration": 170
+   "duration": 180
   },
   {
    "filename": "zombie_boss 1.aseprite",
    "frame": {
-    "x": 16,
+    "x": 34,
     "y": 0,
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
    "sourceSize": {
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
-   "duration": 170
+   "duration": 180
   },
   {
    "filename": "zombie_boss 2.aseprite",
    "frame": {
-    "x": 32,
+    "x": 68,
     "y": 0,
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
    "sourceSize": {
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
-   "duration": 170
+   "duration": 180
   },
   {
    "filename": "zombie_boss 3.aseprite",
    "frame": {
-    "x": 48,
+    "x": 102,
     "y": 0,
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
    "sourceSize": {
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
-   "duration": 170
+   "duration": 180
   },
   {
    "filename": "zombie_boss 4.aseprite",
    "frame": {
-    "x": 64,
+    "x": 136,
     "y": 0,
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
    "sourceSize": {
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
-   "duration": 220
+   "duration": 250
   },
   {
    "filename": "zombie_boss 5.aseprite",
    "frame": {
-    "x": 80,
+    "x": 170,
     "y": 0,
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
    "sourceSize": {
-    "w": 16,
-    "h": 24
+    "w": 34,
+    "h": 30
    },
-   "duration": 160
+   "duration": 250
   }
  ],
  "meta": {
@@ -139,8 +139,8 @@
   "image": "zombie_boss.png",
   "format": "RGBA8888",
   "size": {
-   "w": 96,
-   "h": 24
+   "w": 204,
+   "h": 30
   },
   "scale": "1",
   "frameTags": [

@@ -344,7 +344,8 @@ def wanted(prefix):
 def main():
     for sub in ("src", "export", "palette"):
         os.makedirs(os.path.join(mp.ROOT, sub), exist_ok=True)
-    mp.write_gpl(os.path.join(mp.ROOT, "palette", "deadmall.gpl"))
+    if not os.path.exists(os.path.join(mp.ROOT, "palette", "deadmall.gpl")):  # 2차 팔레트는 import_gemini.py 가 씀
+        mp.write_gpl(os.path.join(mp.ROOT, "palette", "deadmall.gpl"))
     if wanted("survivor"):
         make_survivors()
     if wanted("zombie"):

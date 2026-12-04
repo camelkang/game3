@@ -10,6 +10,8 @@ const FLOOR_H := 36.0
 const BUILDING_X := 104.0
 const SLOT_W := 78.0
 const STAIR_X := 72.0
+const BG_BOARD := Vector2(180, 15)   # 배경 그림의 옥상 광고판: 글자 왼쪽 끝과 바탕선
+const BG_BOARD_W := 62.0
 
 const COLOR_SKY := Color(0.1, 0.09, 0.15)
 const COLOR_GROUND := Color(0.16, 0.13, 0.19)
@@ -93,10 +95,14 @@ func _sprite_frame(sheet_name: String, pos: Vector2, index: int) -> bool:
 	return true
 
 
-## 생존자 한 명. (x, y) 는 예전 6×14 사각형의 왼쪽 위. 스프라이트는 8×16 이라 1칸 왼쪽, 2칸 위에서 그린다.
+## 생존자 한 명. (x, y) 는 예전 6×14 사각형의 왼쪽 위. 스프라이트는 크기와 상관없이 발 가운데를 맞춘다.
 func _survivor(p: Dictionary, x: float, y: float, pose: String, phase: float, fallback: Color) -> void:
-	if not _sprite("survivor_" + str(p["job"]), Vector2(x - 1, y - 2), pose, _t + phase):
+	var sheet := AseSheet.get_sheet("survivor_" + str(p["job"]))
+	if sheet == null:
 		_person(x, y, fallback)
+		return
+	var size := sheet.frame_size
+	sheet.draw(self, Vector2(x + 3.0 - round(size.x / 2.0), y + 14.0 - size.y), pose, _t + phase)
 
 
 func _zombie_sprite(x: float, y: float, kind: String, attacking: bool, phase: float) -> void:
@@ -128,15 +134,20 @@ func _draw() -> void:
 
 	# 하늘, 건물, 계단실 (배경 한 장)
 	var top5 := _floor_top(5)
-	if not _sprite_frame("mall_bg", Vector2.ZERO, 0):
+	# 배경 그림에는 옥상 광고판과 헬기장(H)이 그려져 있다. 광고판에 게임 이름을 쓰고 헬기는 헬기장에 내린다.
+	var heli_x := BUILDING_X + 10
+	if _sprite_frame("mall_bg", Vector2.ZERO, 0):
+		draw_string(font, Vector2(BG_BOARD.x, BG_BOARD.y), "DEAD MALL", HORIZONTAL_ALIGNMENT_CENTER, BG_BOARD_W, 8, COLOR_BLOOD)
+	else:
+		heli_x = BUILDING_X + 108
 		_r(0, 0, 270, 240, COLOR_SKY)
 		_r(190, 16, 9, 9, Color(0.91, 0.89, 0.78))
 		_r(0, GROUND_Y, 270, 10, COLOR_GROUND)
 		_r(STAIR_X - 2, top5 - 14, BUILDING_X + SLOT_W * 2 - STAIR_X + 6, FLOOR_H * 5 + 14, COLOR_WALL)
 		_r(STAIR_X, top5, 28, FLOOR_H * 5, COLOR_STAIR)
-	draw_string(font, Vector2(BUILDING_X + 52, top5 - 4), "DEAD MALL", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_BLOOD)
-	draw_string(font, Vector2(BUILDING_X + 129, top5 - 5), "H", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_LAMP)
-	if gs.roof and not _sprite("heli", Vector2(BUILDING_X + 108, top5 - 30), "fly", _t):
+		draw_string(font, Vector2(BUILDING_X + 52, top5 - 4), "DEAD MALL", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_BLOOD)
+		draw_string(font, Vector2(BUILDING_X + 129, top5 - 5), "H", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_LAMP)
+	if gs.roof and not _sprite("heli", Vector2(heli_x, top5 - 30), "fly", _t):
 		_r(BUILDING_X + 112, top5 - 26, 34, 10, Color(0.29, 0.35, 0.23))
 		_r(BUILDING_X + 104, top5 - 29, 50, 2, Color(0.53, 0.53, 0.53))
 

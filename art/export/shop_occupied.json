@@ -20,7 +20,7 @@
     "w": 74,
     "h": 32
    },
-   "duration": 500
+   "duration": 900
   },
   {
    "filename": "shop_occupied 1.aseprite",
@@ -42,7 +42,7 @@
     "w": 74,
     "h": 32
    },
-   "duration": 300
+   "duration": 250
   }
  ],
  "meta": {
