@@ -48,7 +48,8 @@ func _ready() -> void:
 	top.add_child(_wave_label)
 
 	_mall = MallView.new()
-	_mall.custom_minimum_size = Vector2(540, 480)
+	_mall.custom_minimum_size = Vector2(540, 288)
+	_mall.clip_contents = true
 	root.add_child(_mall)
 
 	var skills := HBoxContainer.new()
@@ -198,7 +199,7 @@ func _build_survivors() -> void:
 	)
 	# 위치별로 나눠 보여준다
 	_person_group("대기", GameState.at("idle"), Callable())
-	_person_group("사수 · 옥상", GameState.shooters(), _shooter_note)
+	_person_group("사수 · 바리케이드 뒤", GameState.shooters(), _shooter_note)
 	_person_group("바리케이드 수리", GameState.at("repair"), _repair_note)
 	for s in GameState.shops():
 		if GameState.shop_levels[s["id"]] > 0:

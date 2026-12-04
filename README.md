@@ -40,7 +40,7 @@
 | `data/balance.json` | 모든 밸런스 수치. 숫자 조정은 이 파일만 고치면 됩니다 |
 | `scripts/game_state.gd` | 게임 상태, 계산, 웨이브, 저장 (자동 로드 `GameState`) |
 | `scripts/main.gd` | 메인 화면 UI와 탭 |
-| `scripts/mall_view.gd` | 몰 단면도 그리기. `art/export` 의 스프라이트가 있으면 그것으로, 없으면 사각형으로 그림 |
+| `scripts/mall_view.gd` | 지금 층 복도를 옆에서 본 횡스크롤 화면. 끌어서 좌우로 보고, 탭하면 긴급 사격. 스프라이트가 없으면 사각형으로 그림 |
 | `scripts/ase_sheet.gd` | Aseprite 스프라이트 시트(PNG + JSON) 읽기 |
 | `art/` | 도트 작업 파일, 내보낸 시트, 팔레트, 작업 안내 |
 | `tools/make_placeholders.py` | 임시 도트 만들기 |
